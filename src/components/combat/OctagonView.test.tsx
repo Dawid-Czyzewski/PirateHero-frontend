@@ -107,6 +107,44 @@ describe("OctagonView", () => {
     await vi.waitFor(() => expect(characterMock).toHaveBeenCalledTimes(2));
   });
 
+  it("celebrates a level-up after the fight with the refreshed character", async () => {
+    opponentsMock.mockResolvedValue({ kind: "loaded", opponents: [KOSA] });
+    duelMock.mockResolvedValue({ kind: "fought", fight: { ...DUEL_WITH_KOSA, level: { before: 2, after: 3 } } });
+    characterMock
+      .mockResolvedValueOnce({ kind: "loaded", character: PLAYER })
+      .mockResolvedValue({ kind: "loaded", character: { ...PLAYER, level: 3, maxHp: 25, experience: { current: 0, required: 300 } } });
+    render(
+      <CharacterSheetProvider>
+        <OctagonView />
+      </CharacterSheetProvider>,
+    );
+
+    await userEvent.click(await screen.findByRole("button", { name: `${FIGHT}: Kosa` }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Pomiń" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Nowy poziom!" });
+    expect(within(dialog).getByText("Maks. HP").nextElementSibling).toHaveTextContent("25");
+    expect(within(dialog).getByText("Następny próg").nextElementSibling).toHaveTextContent("300 XP");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "Dalej" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Szukaj nowych rywali" })).toHaveFocus();
+  });
+
+  it("shows no level-up dialog after an ordinary fight", async () => {
+    opponentsMock.mockResolvedValue({ kind: "loaded", opponents: [KOSA] });
+    duelMock.mockResolvedValue({ kind: "fought", fight: DUEL_WITH_KOSA });
+    renderOctagon();
+
+    await userEvent.click(await screen.findByRole("button", { name: `${FIGHT}: Kosa` }));
+    await userEvent.click(await screen.findByRole("button", { name: "Pomiń" }));
+    await vi.waitFor(() => expect(characterMock).toHaveBeenCalledTimes(2));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("looks for new rivals after the fight", async () => {
     opponentsMock.mockResolvedValue({ kind: "loaded", opponents: [KOSA] });
     duelMock.mockResolvedValue({ kind: "fought", fight: DUEL_WITH_KOSA });

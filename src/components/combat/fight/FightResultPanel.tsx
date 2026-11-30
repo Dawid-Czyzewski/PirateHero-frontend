@@ -1,3 +1,6 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import { GameIcon } from "@/components/game/GameIcon";
 import { ImageTitle } from "@/components/game/ImageTitle";
 import { currencyLabel } from "@/modules/character/characterSheet";
@@ -17,8 +20,20 @@ const PRIMARY =
 const SECONDARY =
   "min-h-11 flex-1 border border-gold/50 bg-black/60 px-4 font-cond text-lg font-bold tracking-[.08em] text-gold uppercase hover:bg-black/80";
 
+function useCatchLostFocus() {
+  const target = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const active = document.activeElement;
+    if (!active || active === document.body) target.current?.focus();
+  }, []);
+
+  return target;
+}
+
 export function FightResultPanel({ fight, onNewRivals, onBack }: FightResultPanelProps) {
   const won = attackerWon(fight);
+  const primary = useCatchLostFocus();
 
   return (
     <section className="fl-card flex flex-col gap-3 px-4 py-4 text-center" aria-labelledby="fight-result">
@@ -49,7 +64,7 @@ export function FightResultPanel({ fight, onNewRivals, onBack }: FightResultPane
         <p className="m-0 font-cond text-2xl font-bold tracking-[.08em] text-gold-light uppercase">Awans! Poziom {fight.level.after}</p>
       ) : null}
       <div className="flex flex-col gap-3 sm:flex-row">
-        <button type="button" className={PRIMARY} onClick={onNewRivals}>
+        <button ref={primary} type="button" className={PRIMARY} onClick={onNewRivals}>
           <span className="inline-block skew-x-12">Szukaj nowych rywali</span>
         </button>
         <button type="button" className={SECONDARY} onClick={onBack}>

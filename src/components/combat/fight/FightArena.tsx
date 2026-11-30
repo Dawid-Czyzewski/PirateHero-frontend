@@ -13,7 +13,7 @@ import { useFightPlayback } from "@/modules/combat/hooks/useFightPlayback";
 type FightArenaProps = {
   fight: Fight;
   playerLook: Appearance;
-  onSettled: () => void;
+  onSettled: (fight: Fight) => void;
   onNewRivals: () => void;
   onBack: () => void;
 };
@@ -22,28 +22,28 @@ function blowOn(side: FighterSide, round: FightRound | null): Blow | null {
   return round && round.striker !== side ? { id: round.number, damage: round.damage } : null;
 }
 
-function useSettleOnce(finished: boolean, onSettled: () => void) {
+function useSettleOnce(fight: Fight, finished: boolean, onSettled: (fight: Fight) => void) {
   const settled = useRef(false);
   const leaving = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!finished || settled.current) return;
     settled.current = true;
-    onSettled();
-  }, [finished, onSettled]);
+    onSettled(fight);
+  }, [fight, finished, onSettled]);
 
   useEffect(() => {
     if (leaving.current) clearTimeout(leaving.current);
     leaving.current = null;
     return () => {
-      if (!settled.current) leaving.current = setTimeout(onSettled, 0);
+      if (!settled.current) leaving.current = setTimeout(() => onSettled(fight), 0);
     };
-  }, [onSettled]);
+  }, [fight, onSettled]);
 }
 
 export function FightArena({ fight, playerLook, onSettled, onNewRivals, onBack }: FightArenaProps) {
   const { round, revealed, attackerHp, defenderHp, finished, skip } = useFightPlayback(fight);
-  useSettleOnce(finished, onSettled);
+  useSettleOnce(fight, finished, onSettled);
 
   return (
     <div className="flex flex-col gap-3">

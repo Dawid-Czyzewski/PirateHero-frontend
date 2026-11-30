@@ -66,6 +66,9 @@
   --animate-roll: roll 0.55s cubic-bezier(0.3, 0.7, 0.3, 1) both;
   --animate-gain: gain 1s ease-out both;
   --animate-shake: shake 0.4s ease-in-out both;
+  --animate-modal-in: modalIn 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+  --animate-level-glow: levelGlow 2.4s ease-in-out infinite;
+  --animate-spark: spark 1.8s ease-out infinite;
 
   @keyframes twinkle {
     0%, 100% { opacity: var(--o1, 0.8); }
@@ -130,6 +133,19 @@
   @keyframes idle {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-4px); }
+  }
+  @keyframes modalIn {
+    from { opacity: 0; transform: scale(0.85); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes levelGlow {
+    0%, 100% { opacity: 0.55; transform: scale(0.92); }
+    50% { opacity: 1; transform: scale(1.06); }
+  }
+  @keyframes spark {
+    0% { opacity: 0; transform: translate(-50%, -50%) scale(0.3); }
+    15% { opacity: 1; }
+    100% { opacity: 0; transform: translate(calc(-50% + var(--sx)), calc(-50% + var(--sy))) scale(1); }
   }
 }
 
