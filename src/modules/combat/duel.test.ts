@@ -24,14 +24,14 @@ describe("startDuel", () => {
     expect(postJsonMock).toHaveBeenCalledWith("/api/me/duels", { opponentId: KOSA.id });
   });
 
-  it("passes the server's Polish reason for a refused duel", async () => {
-    postJsonMock.mockResolvedValue(respond(409, { detail: "Z tym rywalem walczyłeś niedawno. Spróbuj za 42 min." }));
+  it("passes the server's Polish reason when fight points run out", async () => {
+    postJsonMock.mockResolvedValue(respond(409, { detail: "Za mało punktów walki: potrzeba 1, masz 0." }));
 
-    expect(await startDuel(KOSA.id)).toEqual({ kind: "failure", reason: "refused", message: "Z tym rywalem walczyłeś niedawno. Spróbuj za 42 min." });
+    expect(await startDuel(KOSA.id)).toEqual({ kind: "failure", reason: "no-fight-points", message: "Za mało punktów walki: potrzeba 1, masz 0." });
   });
 
   it.each<[string, ApiResult, DuelResult]>([
-    ["refused without detail", respond(409), { kind: "failure", reason: "refused", message: DUEL_ERRORS.refused }],
+    ["no fight points without detail", respond(409), { kind: "failure", reason: "no-fight-points", message: DUEL_ERRORS["no-fight-points"] }],
     ["unknown rival", respond(404, { detail: "Opponent not found." }), { kind: "failure", reason: "not-found", message: DUEL_ERRORS["not-found"] }],
     ["rejected id", respond(422, { detail: "opponentId: This is not a valid UUID." }), { kind: "failure", reason: "invalid", message: DUEL_ERRORS.invalid }],
     ["server error", respond(500), { kind: "failure", reason: "unexpected", message: DUEL_ERRORS.unexpected }],

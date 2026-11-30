@@ -4,7 +4,7 @@ import { isObject } from "@/lib/api/json";
 import type { Fight } from "@/modules/combat/fight";
 import { parseFight } from "@/modules/combat/parseFight";
 
-export type DuelFailure = "not-found" | "refused" | "invalid" | "network" | "unexpected";
+export type DuelFailure = "not-found" | "no-fight-points" | "invalid" | "network" | "unexpected";
 
 export type DuelResult = { kind: "fought"; fight: Fight } | { kind: "unauthenticated" } | { kind: "failure"; reason: DuelFailure; message: string };
 
@@ -12,7 +12,7 @@ export const DUELS_PATH = "/api/me/duels";
 
 export const DUEL_ERRORS: Record<DuelFailure, string> = {
   "not-found": "Ten rywal nie jest już dostępny. Wybierz innego.",
-  refused: "Nie możesz teraz walczyć z tym rywalem. Spróbuj później.",
+  "no-fight-points": "Za mało punktów walki. Poczekaj, aż się odnowią.",
   invalid: "Nie udało się rozpocząć tej walki. Odśwież listę rywali i spróbuj ponownie.",
   network: "Brak połączenia z serwerem. Sprawdź internet i spróbuj ponownie.",
   unexpected: "Serwer ma chwilowy problem. Spróbuj ponownie za moment.",
@@ -20,11 +20,11 @@ export const DUEL_ERRORS: Record<DuelFailure, string> = {
 
 const FAILURE_BY_STATUS: Partial<Record<number, DuelFailure>> = {
   [HttpStatus.notFound]: "not-found",
-  [HttpStatus.conflict]: "refused",
+  [HttpStatus.conflict]: "no-fight-points",
   [HttpStatus.unprocessable]: "invalid",
 };
 
-const SERVER_EXPLAINED: readonly DuelFailure[] = ["refused"];
+const SERVER_EXPLAINED: readonly DuelFailure[] = ["no-fight-points"];
 
 function failure(reason: DuelFailure, body: unknown = null): DuelResult {
   const detail = isObject(body) && typeof body.detail === "string" && SERVER_EXPLAINED.includes(reason) ? body.detail : null;

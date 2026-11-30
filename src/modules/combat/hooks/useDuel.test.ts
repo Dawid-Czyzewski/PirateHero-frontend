@@ -46,10 +46,10 @@ describe("useDuel", () => {
     expect(result.current.state).toEqual({ kind: "done", fight: DUEL_WITH_KOSA });
   });
 
-  it("keeps the reason and message of a refused duel", async () => {
-    const result = await duelWith({ kind: "failure", reason: "refused", message: "Za mało punktów walki: potrzeba 1, masz 0." });
+  it("keeps the reason and message when fight points run out", async () => {
+    const result = await duelWith({ kind: "failure", reason: "no-fight-points", message: "Za mało punktów walki: potrzeba 1, masz 0." });
 
-    expect(result.current.state).toEqual({ kind: "failed", reason: "refused", message: "Za mało punktów walki: potrzeba 1, masz 0." });
+    expect(result.current.state).toEqual({ kind: "failed", reason: "no-fight-points", message: "Za mało punktów walki: potrzeba 1, masz 0." });
   });
 
   it("sends an expired session to the login page", async () => {

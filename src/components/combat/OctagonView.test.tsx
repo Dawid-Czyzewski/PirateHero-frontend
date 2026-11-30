@@ -158,14 +158,14 @@ describe("OctagonView", () => {
     expect(opponentsMock).toHaveBeenCalledTimes(2);
   });
 
-  it("shows the server's Polish reason when the duel is refused and refreshes fight points", async () => {
+  it("shows the server's Polish reason when fight points run out and refreshes them", async () => {
     opponentsMock.mockResolvedValue({ kind: "loaded", opponents: [KOSA] });
-    duelMock.mockResolvedValue({ kind: "failure", reason: "refused", message: "Z tym rywalem walczyłeś niedawno. Spróbuj za 42 min." });
+    duelMock.mockResolvedValue({ kind: "failure", reason: "no-fight-points", message: "Za mało punktów walki: potrzeba 1, masz 0." });
     renderOctagon();
 
     await userEvent.click(await screen.findByRole("button", { name: `${FIGHT}: Kosa` }));
 
-    expect(await screen.findByRole("alert")).toHaveTextContent("Z tym rywalem walczyłeś niedawno. Spróbuj za 42 min.");
+    expect(await screen.findByRole("alert")).toHaveTextContent("Za mało punktów walki: potrzeba 1, masz 0.");
     await vi.waitFor(() => expect(characterMock).toHaveBeenCalledTimes(2));
   });
 

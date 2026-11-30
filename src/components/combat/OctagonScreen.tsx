@@ -81,11 +81,11 @@ export function OctagonScreen({ character }: { character: CharacterSheet }) {
   const duel = useDuel();
   const levelUp = useLevelUpNotice(character);
   const { announce } = levelUp;
-  const refused = duel.state.kind === "failed" && duel.state.reason === "refused";
+  const outOfFightPoints = duel.state.kind === "failed" && duel.state.reason === "no-fight-points";
 
   useEffect(() => {
-    if (refused) refresh();
-  }, [refused, refresh]);
+    if (outOfFightPoints) refresh();
+  }, [outOfFightPoints, refresh]);
 
   const settle = useCallback(
     (fight: Fight) => {
