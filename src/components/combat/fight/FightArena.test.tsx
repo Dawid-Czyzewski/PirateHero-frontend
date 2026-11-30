@@ -3,20 +3,21 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { FightArena } from "@/components/combat/fight/FightArena";
 import { DEFAULT_APPEARANCE } from "@/modules/character/appearance";
-import { FIGHT_AGAINST_KOSA } from "@/modules/combat/__fixtures__/combat";
+import { DUEL_WITH_KOSA } from "@/modules/combat/__fixtures__/combat";
 import type { Fight } from "@/modules/combat/fight";
 import { ROUND_MS } from "@/modules/combat/hooks/useFightPlayback";
 
 const LOST: Fight = {
-  ...FIGHT_AGAINST_KOSA,
-  winner: "npc",
+  ...DUEL_WITH_KOSA,
+  winner: "defender",
   knockout: false,
-  reward: { experience: 6, onions: 0 },
+  reward: { experience: 6, onions: 0, medals: -5 },
+  medals: { before: 5, after: 0 },
   level: { before: 1, after: 2 },
 };
 
-function renderArena(fight: Fight = FIGHT_AGAINST_KOSA) {
-  const handlers = { onSettled: vi.fn(), onRematch: vi.fn(), onBack: vi.fn() };
+function renderArena(fight: Fight = DUEL_WITH_KOSA) {
+  const handlers = { onSettled: vi.fn(), onNewRivals: vi.fn(), onBack: vi.fn() };
   const view = render(<FightArena fight={fight} playerLook={DEFAULT_APPEARANCE} {...handlers} />);
   return { ...view, ...handlers };
 }
@@ -101,6 +102,7 @@ describe("FightArena", () => {
     expect(screen.getByRole("heading", { name: "Wygrana" }).querySelector("img")?.getAttribute("src")).toContain("napis-wygrana");
     expect(screen.getByText("+25")).toBeInTheDocument();
     expect(screen.getByText("+15")).toBeInTheDocument();
+    expect(screen.getByText("+10")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Pomiń" })).not.toBeInTheDocument();
     expect(onSettled).toHaveBeenCalledTimes(1);
   });
@@ -112,18 +114,19 @@ describe("FightArena", () => {
 
     expect(screen.getByRole("heading", { name: "Przegrana" }).querySelector("img")?.getAttribute("src")).toContain("napis-przegrana");
     expect(screen.getByText("Awans! Poziom 2")).toBeInTheDocument();
+    expect(screen.getByText("-5")).toBeInTheDocument();
     expect(screen.queryByText("K.O.!")).not.toBeInTheDocument();
     expect(onSettled).toHaveBeenCalledTimes(1);
   });
 
-  it("offers a rematch and a way back", () => {
-    const { onRematch, onBack } = renderArena();
+  it("offers new rivals and a way back", () => {
+    const { onNewRivals, onBack } = renderArena();
     act(() => screen.getByRole("button", { name: "Pomiń" }).click());
 
-    act(() => screen.getByRole("button", { name: "Walcz ponownie" }).click());
+    act(() => screen.getByRole("button", { name: "Szukaj nowych rywali" }).click());
     act(() => screen.getByRole("button", { name: "Wróć do listy" }).click());
 
-    expect(onRematch).toHaveBeenCalledTimes(1);
+    expect(onNewRivals).toHaveBeenCalledTimes(1);
     expect(onBack).toHaveBeenCalledTimes(1);
   });
 
@@ -145,7 +148,7 @@ describe("FightArena", () => {
     const onSettled = vi.fn();
     render(
       <StrictMode>
-        <FightArena fight={FIGHT_AGAINST_KOSA} playerLook={DEFAULT_APPEARANCE} onSettled={onSettled} onRematch={vi.fn()} onBack={vi.fn()} />
+        <FightArena fight={DUEL_WITH_KOSA} playerLook={DEFAULT_APPEARANCE} onSettled={onSettled} onNewRivals={vi.fn()} onBack={vi.fn()} />
       </StrictMode>,
     );
 

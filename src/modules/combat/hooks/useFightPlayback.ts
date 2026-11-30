@@ -8,8 +8,8 @@ export const ROUND_MS = 800;
 export type FightPlayback = {
   round: FightRound | null;
   revealed: FightRound[];
-  playerHp: number;
-  npcHp: number;
+  attackerHp: number;
+  defenderHp: number;
   finished: boolean;
   skip: () => void;
 };
@@ -31,8 +31,8 @@ export function useFightPlayback(fight: Fight, stepMs: number = ROUND_MS): Fight
   return {
     round,
     revealed: fight.rounds.slice(0, shown),
-    playerHp: round?.playerHp ?? fight.player.maxHp,
-    npcHp: round?.npcHp ?? fight.npc.fighter.maxHp,
+    attackerHp: round?.attackerHp ?? fight.attacker.maxHp,
+    defenderHp: round?.defenderHp ?? fight.defender.fighter.maxHp,
     finished,
     skip,
   };

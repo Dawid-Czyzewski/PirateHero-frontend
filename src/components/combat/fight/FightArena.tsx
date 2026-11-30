@@ -14,12 +14,12 @@ type FightArenaProps = {
   fight: Fight;
   playerLook: Appearance;
   onSettled: () => void;
-  onRematch: () => void;
+  onNewRivals: () => void;
   onBack: () => void;
 };
 
 function blowOn(side: FighterSide, round: FightRound | null): Blow | null {
-  return round && round.attacker !== side ? { id: round.number, damage: round.damage } : null;
+  return round && round.striker !== side ? { id: round.number, damage: round.damage } : null;
 }
 
 function useSettleOnce(finished: boolean, onSettled: () => void) {
@@ -41,8 +41,8 @@ function useSettleOnce(finished: boolean, onSettled: () => void) {
   }, [onSettled]);
 }
 
-export function FightArena({ fight, playerLook, onSettled, onRematch, onBack }: FightArenaProps) {
-  const { round, revealed, playerHp, npcHp, finished, skip } = useFightPlayback(fight);
+export function FightArena({ fight, playerLook, onSettled, onNewRivals, onBack }: FightArenaProps) {
+  const { round, revealed, attackerHp, defenderHp, finished, skip } = useFightPlayback(fight);
   useSettleOnce(finished, onSettled);
 
   return (
@@ -50,17 +50,17 @@ export function FightArena({ fight, playerLook, onSettled, onRematch, onBack }: 
       <section
         className="relative overflow-hidden rounded-sm border border-white/10 bg-[#0b0b0f] bg-cover bg-center px-3 pt-3 pb-4 sm:px-6"
         style={{ backgroundImage: `linear-gradient(rgb(11 11 15 / 0.15), rgb(11 11 15 / 0.55)), url(${OCTAGON_BACKGROUND_SRC})` }}
-        aria-label={`Walka: ${fight.player.name} kontra ${fight.npc.fighter.name}`}
+        aria-label={`Walka: ${fight.attacker.name} kontra ${fight.defender.fighter.name}`}
       >
         <RoundBanner round={round?.number ?? null} knockout={finished && fight.knockout} />
         <div className="mt-3 flex items-end justify-center gap-3 sm:gap-10">
-          <FighterCorner name={fight.player.name} hp={playerHp} maxHp={fight.player.maxHp} look={playerLook} blow={blowOn("player", round)} />
+          <FighterCorner name={fight.attacker.name} hp={attackerHp} maxHp={fight.attacker.maxHp} look={playerLook} blow={blowOn("attacker", round)} />
           <FighterCorner
-            name={fight.npc.fighter.name}
-            hp={npcHp}
-            maxHp={fight.npc.fighter.maxHp}
-            look={fight.npc.look}
-            blow={blowOn("npc", round)}
+            name={fight.defender.fighter.name}
+            hp={defenderHp}
+            maxHp={fight.defender.fighter.maxHp}
+            look={fight.defender.look}
+            blow={blowOn("defender", round)}
             mirrored
           />
         </div>
@@ -75,7 +75,7 @@ export function FightArena({ fight, playerLook, onSettled, onRematch, onBack }: 
         )}
       </section>
       <FightLog fight={fight} rounds={revealed} />
-      <div aria-live="polite">{finished ? <FightResultPanel fight={fight} onRematch={onRematch} onBack={onBack} /> : null}</div>
+      <div aria-live="polite">{finished ? <FightResultPanel fight={fight} onNewRivals={onNewRivals} onBack={onBack} /> : null}</div>
     </div>
   );
 }

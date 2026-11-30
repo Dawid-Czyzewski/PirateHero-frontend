@@ -1,13 +1,13 @@
 import type { Fight, FighterSide, FightRound } from "@/modules/combat/fight";
 
 function nameOf(fight: Fight, side: FighterSide): string {
-  return side === "player" ? fight.player.name : fight.npc.fighter.name;
+  return side === "attacker" ? fight.attacker.name : fight.defender.fighter.name;
 }
 
 export function describeRound(round: FightRound, fight: Fight): string {
-  const attacker = nameOf(fight, round.attacker);
-  const defender = nameOf(fight, round.attacker === "player" ? "npc" : "player");
-  return `Runda ${round.number}: ${attacker} → ${defender}: -${round.damage}. HP: ${fight.player.name} ${round.playerHp}, ${fight.npc.fighter.name} ${round.npcHp}`;
+  const striker = nameOf(fight, round.striker);
+  const target = nameOf(fight, round.striker === "attacker" ? "defender" : "attacker");
+  return `Runda ${round.number}: ${striker} → ${target}: -${round.damage}. HP: ${fight.attacker.name} ${round.attackerHp}, ${fight.defender.fighter.name} ${round.defenderHp}`;
 }
 
 export function isKnockoutBlow(round: FightRound, fight: Fight): boolean {

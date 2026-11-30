@@ -1,6 +1,6 @@
 import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { FIGHT_AGAINST_KOSA } from "@/modules/combat/__fixtures__/combat";
+import { DUEL_WITH_KOSA } from "@/modules/combat/__fixtures__/combat";
 import { ROUND_MS, useFightPlayback } from "@/modules/combat/hooks/useFightPlayback";
 
 function advanceRound() {
@@ -19,13 +19,13 @@ describe("useFightPlayback", () => {
   });
 
   it("starts before the first blow with full health", () => {
-    const { result } = renderHook(() => useFightPlayback(FIGHT_AGAINST_KOSA));
+    const { result } = renderHook(() => useFightPlayback(DUEL_WITH_KOSA));
 
-    expect(result.current).toMatchObject({ round: null, playerHp: 15, npcHp: 15, finished: false });
+    expect(result.current).toMatchObject({ round: null, attackerHp: 15, defenderHp: 15, finished: false });
   });
 
   it("reveals one round every 800 ms", () => {
-    const { result } = renderHook(() => useFightPlayback(FIGHT_AGAINST_KOSA));
+    const { result } = renderHook(() => useFightPlayback(DUEL_WITH_KOSA));
 
     act(() => {
       vi.advanceTimersByTime(ROUND_MS - 1);
@@ -35,31 +35,31 @@ describe("useFightPlayback", () => {
     act(() => {
       vi.advanceTimersByTime(1);
     });
-    expect(result.current).toMatchObject({ round: FIGHT_AGAINST_KOSA.rounds[0], playerHp: 15, npcHp: 12 });
-    expect(result.current.revealed).toEqual([FIGHT_AGAINST_KOSA.rounds[0]]);
+    expect(result.current).toMatchObject({ round: DUEL_WITH_KOSA.rounds[0], attackerHp: 15, defenderHp: 12 });
+    expect(result.current.revealed).toEqual([DUEL_WITH_KOSA.rounds[0]]);
 
     advanceRound();
-    expect(result.current).toMatchObject({ round: FIGHT_AGAINST_KOSA.rounds[1], playerHp: 12, npcHp: 12, finished: true });
+    expect(result.current).toMatchObject({ round: DUEL_WITH_KOSA.rounds[1], attackerHp: 12, defenderHp: 12, finished: true });
   });
 
   it("stops after the last round", () => {
-    const { result } = renderHook(() => useFightPlayback(FIGHT_AGAINST_KOSA));
+    const { result } = renderHook(() => useFightPlayback(DUEL_WITH_KOSA));
 
     advanceRound();
     advanceRound();
     advanceRound();
 
-    expect(result.current.round).toEqual(FIGHT_AGAINST_KOSA.rounds[1]);
+    expect(result.current.round).toEqual(DUEL_WITH_KOSA.rounds[1]);
     expect(vi.getTimerCount()).toBe(0);
   });
 
   it("jumps to the final state when skipped", () => {
-    const { result } = renderHook(() => useFightPlayback(FIGHT_AGAINST_KOSA));
+    const { result } = renderHook(() => useFightPlayback(DUEL_WITH_KOSA));
 
     act(() => result.current.skip());
 
-    expect(result.current).toMatchObject({ round: FIGHT_AGAINST_KOSA.rounds[1], finished: true, playerHp: 12, npcHp: 12 });
-    expect(result.current.revealed).toEqual(FIGHT_AGAINST_KOSA.rounds);
+    expect(result.current).toMatchObject({ round: DUEL_WITH_KOSA.rounds[1], finished: true, attackerHp: 12, defenderHp: 12 });
+    expect(result.current.revealed).toEqual(DUEL_WITH_KOSA.rounds);
     expect(vi.getTimerCount()).toBe(0);
   });
 });

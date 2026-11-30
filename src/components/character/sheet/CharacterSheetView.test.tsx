@@ -57,6 +57,7 @@ describe("CharacterSheetView", () => {
     const wallet = hud.getByRole("region", { name: "Portfel" });
     expect(termValue(wallet, "Cebuliony")).toMatch(/^12\s500$/);
     expect(termValue(wallet, "Złote Zęby")).toBe("10");
+    expect(hud.queryByText(/Medale/)).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledTimes(1);
   });
 

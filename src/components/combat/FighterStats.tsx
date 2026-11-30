@@ -2,7 +2,7 @@ import { GameIcon } from "@/components/game/GameIcon";
 import { STATS, type CharacterStats } from "@/modules/character/characterSheet";
 import { STAT_ICON_SRC } from "@/modules/character/layerAssets";
 
-export function NpcStats({ stats }: { stats: CharacterStats }) {
+export function FighterStats({ stats }: { stats: CharacterStats }) {
   return (
     <dl className="m-0 grid grid-cols-2 gap-x-3 gap-y-1">
       {STATS.map(({ key, label }) => (

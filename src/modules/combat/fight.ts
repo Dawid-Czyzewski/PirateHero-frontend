@@ -1,28 +1,31 @@
 import type { Appearance } from "@/modules/character/appearance";
 import type { CharacterStats } from "@/modules/character/characterSheet";
 
-export type FighterSide = "player" | "npc";
+export type FighterSide = "attacker" | "defender";
 
 export type FighterSummary = CharacterStats & { name: string; level: number; maxHp: number };
 
 export type FightRound = {
   number: number;
-  attacker: FighterSide;
+  striker: FighterSide;
   damage: number;
-  playerHp: number;
-  npcHp: number;
+  attackerHp: number;
+  defenderHp: number;
 };
 
-export type FightReward = { experience: number; onions: number };
+export type FightReward = { experience: number; onions: number; medals: number };
+
+export type Change = { before: number; after: number };
 
 export type Fight = {
-  player: FighterSummary;
-  npc: { id: string; look: Appearance; fighter: FighterSummary };
+  attacker: FighterSummary;
+  defender: { id: string; look: Appearance; fighter: FighterSummary };
   winner: FighterSide;
   knockout: boolean;
   rounds: FightRound[];
   reward: FightReward;
-  level: { before: number; after: number };
+  level: Change;
+  medals: Change;
   fightPointCost: number;
 };
 
@@ -32,10 +35,14 @@ export const FIGHT_COST_LABEL = `-${FIGHT_POINT_COST} pkt walki`;
 
 export const FIGHT_ACTION_LABEL = `Walcz (${FIGHT_COST_LABEL})`;
 
-export function playerWon(fight: Fight): boolean {
-  return fight.winner === "player";
+export function attackerWon(fight: Fight): boolean {
+  return fight.winner === "attacker";
 }
 
 export function leveledUp(fight: Fight): boolean {
   return fight.level.after > fight.level.before;
+}
+
+export function signed(value: number): string {
+  return value > 0 ? `+${value}` : String(value);
 }

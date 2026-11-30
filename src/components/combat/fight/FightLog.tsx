@@ -8,7 +8,7 @@ type FightLogProps = {
   rounds: readonly FightRound[];
 };
 
-const SIDE_COLOR = { player: "text-gold-light", npc: "text-[#ff8a95]" } as const;
+const SIDE_COLOR = { attacker: "text-gold-light", defender: "text-[#ff8a95]" } as const;
 
 export function FightLog({ fight, rounds }: FightLogProps) {
   if (rounds.length === 0) return null;
@@ -25,7 +25,7 @@ export function FightLog({ fight, rounds }: FightLogProps) {
           return (
             <li
               key={round.number}
-              className={`flex min-w-0 items-start gap-2 rounded-sm px-1.5 py-1 font-cond text-sm leading-snug font-semibold sm:text-base ${SIDE_COLOR[round.attacker]} ${knockout ? "bg-blood/25 font-bold ring-1 ring-blood" : ""}`}
+              className={`flex min-w-0 items-start gap-2 rounded-sm px-1.5 py-1 font-cond text-sm leading-snug font-semibold sm:text-base ${SIDE_COLOR[round.striker]} ${knockout ? "bg-blood/25 font-bold ring-1 ring-blood" : ""}`}
             >
               <GameIcon src={knockout ? FIGHT_ICON_SRC.knockout : FIGHT_ICON_SRC.hit} size={24} />
               <span className="min-w-0 [overflow-wrap:anywhere]">
