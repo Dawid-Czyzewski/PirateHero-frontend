@@ -2,6 +2,10 @@ export type EquipmentSlot = "gloves" | "shorts" | "shoes" | "accessory";
 
 export type EquipmentSide = "left" | "right";
 
+export const ITEM_TIERS = [1, 2, 3] as const;
+
+export type ItemTier = (typeof ITEM_TIERS)[number];
+
 export type EquipmentSlotDefinition = {
   slot: EquipmentSlot;
   label: string;

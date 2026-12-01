@@ -11,8 +11,10 @@ import {
   TRAINING_HEADER,
   VICTORY_TITLE,
   characterLayerSrc,
+  itemIconSrc,
 } from "@/modules/character/layerAssets";
 import { variantCount } from "@/modules/character/appearance";
+import { EQUIPMENT_SLOTS, ITEM_TIERS } from "@/modules/character/equipment";
 
 describe("character image layers", () => {
   it("uses the fixed stack order for creator and profile", () => {
@@ -44,6 +46,28 @@ describe("game icons", () => {
   it("points stat and currency icons at files that exist", () => {
     for (const src of [...Object.values(STAT_ICON_SRC), ...Object.values(CURRENCY_ICON_SRC)]) {
       expect(existsSync(publicFile(src)), src).toBe(true);
+    }
+  });
+});
+
+describe("item icons", () => {
+  const allItemIcons = EQUIPMENT_SLOTS.flatMap(({ slot }) => ITEM_TIERS.map((tier) => itemIconSrc(slot, tier)));
+
+  it("maps a slot and quality tier to its icon file", () => {
+    expect(itemIconSrc("gloves", 1)).toBe("/icons/items/item-rekawice-1.png");
+    expect(itemIconSrc("shorts", 2)).toBe("/icons/items/item-spodenki-2.png");
+    expect(itemIconSrc("shoes", 3)).toBe("/icons/items/item-buty-3.png");
+    expect(itemIconSrc("accessory", 3)).toBe("/icons/items/item-dodatek-3.png");
+  });
+
+  it("gives each of the twelve slot and tier pairs its own icon", () => {
+    expect(allItemIcons).toHaveLength(12);
+    expect(new Set(allItemIcons).size).toBe(12);
+  });
+
+  it("points every item icon at a file that exists", () => {
+    for (const src of allItemIcons) {
+      expect(existsSync(path.join(process.cwd(), "public", src)), src).toBe(true);
     }
   });
 });

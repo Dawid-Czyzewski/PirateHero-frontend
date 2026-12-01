@@ -4,10 +4,11 @@ import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DOCS_POBRANE = path.resolve(ROOT, "..", "freak-legends-docs", "pobrane");
-const SOURCE = process.env.FL_ASSETS_SRC ? path.resolve(process.env.FL_ASSETS_SRC) : DOCS_POBRANE;
+const DOCS_ASSETS = path.resolve(ROOT, "..", "freak-legends-docs", "assets");
+const SOURCE = process.env.FL_ASSETS_SRC ? path.resolve(process.env.FL_ASSETS_SRC) : DOCS_ASSETS;
 const OUT_CHARACTER = path.join(ROOT, "public", "character");
 const OUT_ICONS = path.join(ROOT, "public", "icons");
+const OUT_ITEM_ICONS = path.join(OUT_ICONS, "items");
 
 const FRAME = { width: 1024, height: 1536 };
 const ICON = { width: 512, height: 512 };
@@ -18,6 +19,8 @@ const SPILL_OPAQUE = 30;
 const SPILL_CLEAR = 100;
 const ALPHA_FLOOR = 16;
 const INK_DISTANCE = 200;
+const PREVIEW_BACKGROUND = { r: 11, g: 11, b: 15 };
+const FRINGE_SPILL = 24;
 
 const SHEETS = {
   "01-cialo-skora": { prefix: "cialo", count: 5, grid: null },
@@ -37,6 +40,13 @@ const SINGLES = [
   { file: "10-napis-wygrana.png", out: "napis-wygrana", kind: "title", trim: true },
   { file: "10-napis-przegrana.png", out: "napis-przegrana", kind: "title", trim: true },
 ];
+
+const ITEM_SLOTS = ["rekawice", "spodenki", "buty", "dodatek"];
+const ITEM_TIERS = [1, 2, 3];
+
+const ITEM_ICONS = ITEM_SLOTS.flatMap((slot) =>
+  ITEM_TIERS.map((tier) => ({ source: `11-przedmiot-${slot}-${tier}`, out: `items/item-${slot}-${tier}.png`, trim: true })),
+);
 
 const ICONS = [
   { source: "07-ikona-cebuliony", out: "ikona-cebuliony.png" },
@@ -60,6 +70,7 @@ const ICONS = [
   { source: "10-ikona-obrona", out: "ikona-obrona.png", trim: true },
   { source: "10-ikona-nokaut", out: "ikona-nokaut.png", trim: true },
   { source: "10-ikona-gong", out: "ikona-gong.png", trim: true },
+  ...ITEM_ICONS,
 ];
 
 const ICON_SOURCE_EXTENSIONS = [".jpg", ".png"];
@@ -127,7 +138,7 @@ function cleanBannerRgba(rgba) {
 }
 
 async function listImages(dir) {
-  const names = await readdir(dir);
+  const names = await readdir(dir).catch(() => []);
   return names
     .filter((name) => /\.(png|jpe?g|webp)$/i.test(name))
     .sort((a, b) => a.localeCompare(b, "en"))
@@ -358,6 +369,15 @@ async function loadFirstRgba(basePath, extensions) {
   return null;
 }
 
+async function greenFringePixels(png) {
+  const { data } = await sharp(png).flatten({ background: PREVIEW_BACKGROUND }).raw().toBuffer({ resolveWithObject: true });
+  let fringe = 0;
+  for (let i = 0; i < data.length; i += 3) {
+    if (data[i + 1] > Math.max(data[i], data[i + 2]) + FRINGE_SPILL) fringe += 1;
+  }
+  return fringe;
+}
+
 async function processIcons(report) {
   for (const item of ICONS.filter(isSelected)) {
     const rgba = await loadFirstRgba(path.join(SOURCE, item.source), ICON_SOURCE_EXTENSIONS);
@@ -368,6 +388,8 @@ async function processIcons(report) {
     const png = item.trim ? await toTrimmedIconPng(softKey(rgba), ICON) : await toFramePng(chromaKey(rgba), ICON);
     await sharp(png).png().toFile(path.join(OUT_ICONS, item.out));
     report.written.push(`icons/${item.out}`);
+    const fringe = await greenFringePixels(png);
+    if (fringe > 0) report.warnings.push(`icons/${item.out}: ${fringe} zielonych pikseli na #0b0b0f`);
   }
 }
 
@@ -405,7 +427,7 @@ function analyzeAlignment(report) {
 async function main() {
   console.log(`Źródło: ${SOURCE}`);
   await mkdir(OUT_CHARACTER, { recursive: true });
-  await mkdir(OUT_ICONS, { recursive: true });
+  await mkdir(OUT_ITEM_ICONS, { recursive: true });
 
   const report = { written: [], missing: [], warnings: [], bboxes: [], alignment: null };
 

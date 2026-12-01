@@ -1,5 +1,6 @@
 import type { Appearance } from "@/modules/character/appearance";
 import type { StatKey } from "@/modules/character/characterSheet";
+import type { EquipmentSlot, ItemTier } from "@/modules/character/equipment";
 
 export const LAYER_STACK = ["skin", "tattoo", "beard", "face", "hair"] as const;
 
@@ -51,6 +52,17 @@ export const STAT_ICON_SRC = {
 } as const satisfies Record<StatKey | "hp", string>;
 
 export const EQUIPMENT_SLOT_SRC = "/icons/slot-ekwipunku.png";
+
+const ITEM_SLOT_FILE: Record<EquipmentSlot, string> = {
+  gloves: "rekawice",
+  shorts: "spodenki",
+  shoes: "buty",
+  accessory: "dodatek",
+};
+
+export function itemIconSrc(slot: EquipmentSlot, tier: ItemTier): string {
+  return `/icons/items/item-${ITEM_SLOT_FILE[slot]}-${tier}.png`;
+}
 
 export type CurrencyIconKey = keyof typeof CURRENCY_ICON_SRC;
 
