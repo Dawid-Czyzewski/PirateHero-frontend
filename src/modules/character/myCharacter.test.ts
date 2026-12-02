@@ -13,10 +13,13 @@ const CHARACTER = {
   maxHp: 45,
   experience: { current: 120, required: 300 },
   stats: { strength: 4, endurance: 2, technique: 1, charisma: 5 },
+  bonuses: { strength: 0, endurance: 0, technique: 0, charisma: 0 },
   stamina: { current: 90, max: 100, nextPointInSeconds: 120 },
   fightPoints: { current: 10, max: 10, nextPointInSeconds: null },
   wallet: { onions: 1250, goldTeeth: 10, reach: 0, medals: 2 },
   appearance: { face: 3, hair: 1, beard: 7, skin: 4, tattoo: 0 },
+  equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
+  backpack: [],
 };
 
 function respond(status: number, body: unknown = null): ApiResult {
@@ -33,6 +36,18 @@ describe("fetchMyCharacter", () => {
 
     expect(await fetchMyCharacter()).toEqual({ kind: "loaded", character: CHARACTER });
     expect(getJsonMock).toHaveBeenCalledWith("/api/me/character");
+  });
+
+  it("keeps the items in the backpack", async () => {
+    getJsonMock.mockResolvedValue(respond(200, { ...CHARACTER, backpack: [{ id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30 }] }));
+
+    expect(await fetchMyCharacter()).toEqual({ kind: "loaded", character: { ...CHARACTER, backpack: [{ id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30 }] } });
+  });
+
+  it("keeps the worn items per slot", async () => {
+    getJsonMock.mockResolvedValue(respond(200, { ...CHARACTER, equipment: { ...CHARACTER.equipment, gloves: { id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30 } } }));
+
+    expect(await fetchMyCharacter()).toEqual({ kind: "loaded", character: { ...CHARACTER, equipment: { ...CHARACTER.equipment, gloves: { id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30 } } } });
   });
 
   it("accepts full stamina without a regeneration timer", async () => {
@@ -70,6 +85,11 @@ describe("fetchMyCharacter", () => {
     ["zero threshold", { ...CHARACTER, experience: { current: 0, required: 0 } }],
     ["negative amount", { ...CHARACTER, wallet: { ...CHARACTER.wallet, medals: -1 } }],
     ["unknown variant", { ...CHARACTER, appearance: { ...CHARACTER.appearance, skin: 5 } }],
+    ["missing backpack", { ...CHARACTER, backpack: undefined }],
+    ["missing equipment", { ...CHARACTER, equipment: undefined }],
+    ["worn item without id", { ...CHARACTER, equipment: { ...CHARACTER.equipment, shoes: { name: "Buty bokserskie" } } }],
+    ["item worn in the wrong slot", { ...CHARACTER, equipment: { ...CHARACTER.equipment, shoes: { id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30 } } }],
+    ["backpack item without id", { ...CHARACTER, backpack: [{ name: "Bandaże bokserskie" }] }],
     ["empty body", null],
   ])("treats a response with %s as unavailable", async (_, body) => {
     getJsonMock.mockResolvedValue(respond(200, body));

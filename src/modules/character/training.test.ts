@@ -33,10 +33,13 @@ describe("optimistic training", () => {
     maxHp: 20,
     experience: { current: 0, required: 100 },
     stats: { strength: 1, endurance: 1, technique: 1, charisma: 1 },
+    bonuses: { strength: 0, endurance: 0, technique: 0, charisma: 0 },
     stamina: stamina(100, null),
     fightPoints: { current: 10, max: 10, nextPointInSeconds: null },
     wallet: { onions: 0, goldTeeth: 0, reach: 0, medals: 0 },
     appearance: { face: 0, hair: 0, beard: 0, skin: 0, tattoo: 0 },
+    equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
+    backpack: [],
   };
 
   it("raises the stat, spends stamina and starts regeneration from full", () => {

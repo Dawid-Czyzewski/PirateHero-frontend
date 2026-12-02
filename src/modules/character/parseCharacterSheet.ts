@@ -7,6 +7,7 @@ import {
   type CharacterStats,
   type Experience,
 } from "@/modules/character/characterSheet";
+import { parseEquipment, parseItemList } from "@/modules/character/item";
 import type { RegenPool } from "@/modules/character/regenPool";
 
 export function parseAppearance(value: unknown): Appearance | null {
@@ -39,12 +40,15 @@ export function parseCharacterSheet(body: unknown): CharacterSheet | null {
   if (typeof id !== "string" || typeof nick !== "string" || !isCount(level) || !isCount(maxHp)) return null;
 
   const stats = parseStats(body.stats);
+  const bonuses = parseStats(body.bonuses);
   const wallet = countsOf(body.wallet, CURRENCIES.map(({ key }) => key));
   const appearance = parseAppearance(body.appearance);
   const experience = experienceOf(body.experience);
   const stamina = poolOf(body.stamina);
   const fightPoints = poolOf(body.fightPoints);
-  if (!stats || !wallet || !appearance || !experience || !stamina || !fightPoints) return null;
+  const equipment = parseEquipment(body.equipment);
+  const backpack = parseItemList(body.backpack);
+  if (!stats || !bonuses || !wallet || !appearance || !experience || !stamina || !fightPoints || !equipment || !backpack) return null;
 
-  return { id, nick, level, maxHp, experience, stamina, fightPoints, stats, wallet, appearance };
+  return { id, nick, level, maxHp, experience, stamina, fightPoints, stats, bonuses, wallet, appearance, equipment, backpack };
 }

@@ -24,10 +24,13 @@ const CHARACTER: CharacterSheet = {
   maxHp: 30,
   experience: { current: 40, required: 200 },
   stats: { strength: 4, endurance: 2, technique: 1, charisma: 5 },
+  bonuses: { strength: 0, endurance: 0, technique: 0, charisma: 0 },
   stamina: { current: 70, max: 100, nextPointInSeconds: 134 },
   fightPoints: { current: 10, max: 10, nextPointInSeconds: null },
   wallet: { onions: 0, goldTeeth: 0, reach: 0, medals: 0 },
   appearance: { face: 3, hair: 1, beard: 7, skin: 4, tattoo: 0 },
+  equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
+  backpack: [],
 };
 
 const TRAINED: CharacterSheet = {

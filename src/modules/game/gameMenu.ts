@@ -1,5 +1,6 @@
 import { CHARACTER_ROUTES } from "@/modules/character/characterRoutes";
 import { COMBAT_ROUTES } from "@/modules/combat/combatRoutes";
+import { SHOP_ROUTES } from "@/modules/shop/shopRoutes";
 
 export type GameMenuId = "character" | "training" | "jobs" | "octagon" | "ranking" | "shop";
 
@@ -22,7 +23,7 @@ export const GAME_MENU: readonly GameMenuItem[] = [
   { id: "jobs", label: "Zlecenia", icon: "/icons/menu-jobs.png", primary: true, available: false },
   { id: "octagon", label: "Oktagon", icon: "/icons/menu-octagon.png", primary: true, available: true, href: COMBAT_ROUTES.octagon },
   { id: "ranking", label: "Ranking", icon: "/icons/menu-ranking.png", primary: false, available: false },
-  { id: "shop", label: "Sklep", icon: "/icons/menu-shop.png", primary: false, available: false },
+  { id: "shop", label: "Sklep", icon: "/icons/menu-shop.png", primary: false, available: true, href: SHOP_ROUTES.shop },
 ];
 
 export const PRIMARY_MENU = GAME_MENU.filter((item) => item.primary);

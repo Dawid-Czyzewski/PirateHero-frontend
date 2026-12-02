@@ -60,7 +60,7 @@ const ICONS = [
   { source: "08-menu-zlecenia", out: "menu-jobs.png" },
   { source: "08-menu-oktagon", out: "menu-octagon.png" },
   { source: "08-menu-ranking", out: "menu-ranking.png" },
-  { source: "08-menu-sklep", out: "menu-shop.png" },
+  { source: "12-ikona-menu-sklep", out: "menu-shop.png", trim: true },
   { source: "09-ikona-sila", out: "ikona-sila.png", trim: true },
   { source: "09-ikona-kondycja", out: "ikona-kondycja.png", trim: true },
   { source: "09-ikona-technika", out: "ikona-technika.png", trim: true },
@@ -70,6 +70,8 @@ const ICONS = [
   { source: "10-ikona-obrona", out: "ikona-obrona.png", trim: true },
   { source: "10-ikona-nokaut", out: "ikona-nokaut.png", trim: true },
   { source: "10-ikona-gong", out: "ikona-gong.png", trim: true },
+  { source: "12-ikona-punkty-walki", out: "ikona-punkty-walki.png", trim: true },
+  { source: "12-ikona-poziom", out: "ikona-poziom.png", trim: true },
   ...ITEM_ICONS,
 ];
 

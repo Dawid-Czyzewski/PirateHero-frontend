@@ -13,10 +13,13 @@ const CHARACTER = {
   maxHp: 45,
   experience: { current: 120, required: 300 },
   stats: { strength: 5, endurance: 2, technique: 1, charisma: 5 },
+  bonuses: { strength: 0, endurance: 0, technique: 0, charisma: 0 },
   stamina: { current: 60, max: 100, nextPointInSeconds: 180 },
   fightPoints: { current: 10, max: 10, nextPointInSeconds: null },
   wallet: { onions: 1250, goldTeeth: 10, reach: 0, medals: 2 },
   appearance: { face: 3, hair: 1, beard: 7, skin: 4, tattoo: 0 },
+  equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
+  backpack: [],
 };
 
 function respond(status: number, body: unknown = null): ApiResult {

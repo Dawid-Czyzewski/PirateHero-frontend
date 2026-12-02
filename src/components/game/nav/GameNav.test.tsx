@@ -40,8 +40,8 @@ describe("SideMenu", () => {
   it("shows screens that do not exist yet as inactive with a coming soon label", () => {
     render(<SideMenu pathname="/postac" />);
 
-    expect(nav().getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/postac", "/trening", "/oktagon"]);
-    for (const label of ["Zlecenia", "Ranking", "Sklep"]) {
+    expect(nav().getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/postac", "/trening", "/oktagon", "/sklep"]);
+    for (const label of ["Zlecenia", "Ranking"]) {
       const entry = nav().getByText(label).parentElement;
       expect(entry).toHaveTextContent(`${label}Wkrótce`);
       expect(entry?.closest("a")).toBeNull();

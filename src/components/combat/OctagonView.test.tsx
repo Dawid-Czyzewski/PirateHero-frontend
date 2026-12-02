@@ -31,10 +31,13 @@ const PLAYER: CharacterSheet = {
   maxHp: 20,
   experience: { current: 10, required: 200 },
   stats: { strength: 1, endurance: 1, technique: 1, charisma: 1 },
+  bonuses: { strength: 0, endurance: 0, technique: 0, charisma: 0 },
   stamina: { current: 100, max: 100, nextPointInSeconds: null },
   fightPoints: { current: 10, max: 10, nextPointInSeconds: null },
   wallet: { onions: 100, goldTeeth: 10, reach: 0, medals: 0 },
   appearance: { face: 0, hair: 0, beard: 0, skin: 0, tattoo: 0 },
+  equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
+  backpack: [],
 };
 
 const FIGHT = "Walcz (-1 pkt walki)";

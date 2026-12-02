@@ -1,6 +1,7 @@
 import type { Appearance } from "@/modules/character/appearance";
 import type { StatKey } from "@/modules/character/characterSheet";
 import type { EquipmentSlot, ItemTier } from "@/modules/character/equipment";
+import type { Item } from "@/modules/character/item";
 
 export const LAYER_STACK = ["skin", "tattoo", "beard", "face", "hair"] as const;
 
@@ -39,6 +40,7 @@ export const CURRENCY_ICON_SRC = {
   onions: "/icons/ikona-cebuliony.png",
   goldTeeth: "/icons/ikona-zlote-zeby.png",
   energy: "/icons/ikona-kondycha.png",
+  fightPoints: "/icons/ikona-punkty-walki.png",
   reach: "/icons/ikona-zasiegi.png",
   medals: "/icons/ikona-medale.png",
 } as const;
@@ -53,6 +55,8 @@ export const STAT_ICON_SRC = {
 
 export const EQUIPMENT_SLOT_SRC = "/icons/slot-ekwipunku.png";
 
+export const LEVEL_ICON_SRC = "/icons/ikona-poziom.png";
+
 const ITEM_SLOT_FILE: Record<EquipmentSlot, string> = {
   gloves: "rekawice",
   shorts: "spodenki",
@@ -62,6 +66,10 @@ const ITEM_SLOT_FILE: Record<EquipmentSlot, string> = {
 
 export function itemIconSrc(slot: EquipmentSlot, tier: ItemTier): string {
   return `/icons/items/item-${ITEM_SLOT_FILE[slot]}-${tier}.png`;
+}
+
+export function itemImageSrc(item: Pick<Item, "slot" | "tier">): string {
+  return itemIconSrc(item.slot, item.tier);
 }
 
 export type CurrencyIconKey = keyof typeof CURRENCY_ICON_SRC;

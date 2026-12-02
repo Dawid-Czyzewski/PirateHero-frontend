@@ -1,4 +1,5 @@
 import type { Appearance } from "@/modules/character/appearance";
+import type { EquippedItems, Item } from "@/modules/character/item";
 import type { RegenPool } from "@/modules/character/regenPool";
 
 export type StatKey = "strength" | "endurance" | "technique" | "charisma";
@@ -11,7 +12,6 @@ export type Wallet = Record<CurrencyKey, number>;
 
 export type Experience = { current: number; required: number };
 
-
 export type CharacterSheet = {
   id: string;
   nick: string;
@@ -21,8 +21,11 @@ export type CharacterSheet = {
   stamina: RegenPool;
   fightPoints: RegenPool;
   stats: CharacterStats;
+  bonuses: CharacterStats;
   wallet: Wallet;
   appearance: Appearance;
+  equipment: EquippedItems;
+  backpack: Item[];
 };
 
 export const STATS: readonly { key: StatKey; label: string }[] = [
@@ -31,6 +34,10 @@ export const STATS: readonly { key: StatKey; label: string }[] = [
   { key: "technique", label: "Technika" },
   { key: "charisma", label: "Charyzma" },
 ];
+
+export function statValueLabel(base: number, bonus: number): string {
+  return bonus > 0 ? `${base + bonus} (+${bonus})` : String(base);
+}
 
 export const CURRENCIES: readonly { key: CurrencyKey; label: string }[] = [
   { key: "onions", label: "Cebuliony" },

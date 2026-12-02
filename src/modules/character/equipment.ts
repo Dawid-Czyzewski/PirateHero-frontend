@@ -12,11 +12,6 @@ export type EquipmentSlotDefinition = {
   side: EquipmentSide;
 };
 
-export type BackpackState = {
-  used: number;
-  capacity: number;
-};
-
 export const EQUIPMENT_SLOTS: readonly EquipmentSlotDefinition[] = [
   { slot: "gloves", label: "Rękawice", side: "left" },
   { slot: "shorts", label: "Spodenki", side: "left" },
@@ -24,12 +19,12 @@ export const EQUIPMENT_SLOTS: readonly EquipmentSlotDefinition[] = [
   { slot: "accessory", label: "Dodatek", side: "right" },
 ];
 
-export const EMPTY_BACKPACK: BackpackState = { used: 0, capacity: 6 };
+export const BACKPACK_CAPACITY = 16;
 
 export function slotsOnSide(side: EquipmentSide): readonly EquipmentSlotDefinition[] {
   return EQUIPMENT_SLOTS.filter((definition) => definition.side === side);
 }
 
-export function backpackPlaces({ capacity }: BackpackState): readonly number[] {
-  return Array.from({ length: capacity }, (_, index) => index + 1);
+export function backpackPlaces(): readonly number[] {
+  return Array.from({ length: BACKPACK_CAPACITY }, (_, index) => index + 1);
 }

@@ -11,7 +11,6 @@ import {
 } from "@/modules/character/characterSheet";
 import { CURRENCY_ICON_SRC } from "@/modules/character/layerAssets";
 import type { RegenPool } from "@/modules/character/regenPool";
-import { FIGHT_ICON_SRC } from "@/modules/combat/combatAssets";
 
 type ResourcesCardProps = {
   stamina: RegenPool;
@@ -28,7 +27,7 @@ export function ResourcesCard({ stamina, fightPoints, wallet }: ResourcesCardPro
     <SheetCard id={`sheet-${RESOURCES_GROUP.id}`} title={RESOURCES_GROUP.title}>
       <dl className="m-0">
         <ValueRow icon={<GameIcon src={CURRENCY_ICON_SRC.energy} size={36} />} label={STAMINA_LABEL} value={poolValue(stamina)} />
-        <ValueRow icon={<GameIcon src={FIGHT_ICON_SRC.hit} size={36} />} label={FIGHT_POINTS_LABEL} value={poolValue(fightPoints)} />
+        <ValueRow icon={<GameIcon src={CURRENCY_ICON_SRC.fightPoints} size={36} />} label={FIGHT_POINTS_LABEL} value={poolValue(fightPoints)} />
         {RESOURCES_GROUP.currencies.map((key) => (
           <ValueRow key={key} icon={<GameIcon src={CURRENCY_ICON_SRC[key]} size={36} />} label={currencyLabel(key)} value={formatAmount(wallet[key])} />
         ))}

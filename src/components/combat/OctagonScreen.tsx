@@ -14,9 +14,8 @@ import { FIGHT_POINTS_LABEL, type CharacterSheet } from "@/modules/character/cha
 import { useCharacterSheetSession } from "@/modules/character/hooks/CharacterSheetContext";
 import { useLevelUpNotice } from "@/modules/character/hooks/useLevelUpNotice";
 import { usePoolCountdown } from "@/modules/character/hooks/usePoolCountdown";
-import { OCTAGON_HEADER } from "@/modules/character/layerAssets";
+import { CURRENCY_ICON_SRC, OCTAGON_HEADER } from "@/modules/character/layerAssets";
 import { FIGHT_POINT_SECONDS_PER_POINT, waitHint, type RegenPool } from "@/modules/character/regenPool";
-import { FIGHT_ICON_SRC } from "@/modules/combat/combatAssets";
 import { FIGHT_POINT_COST, type Fight } from "@/modules/combat/fight";
 import { useDuel, type DuelSession } from "@/modules/combat/hooks/useDuel";
 import { useOpponents, type OpponentsSession, type OpponentsState } from "@/modules/combat/hooks/useOpponents";
@@ -60,7 +59,7 @@ function OctagonContent({ character, fightPoints, opponents, duel, onSettled }: 
 
   return (
     <>
-      <PoolPanel label={FIGHT_POINTS_LABEL} iconSrc={FIGHT_ICON_SRC.hit} pool={fightPoints} fullText="Punkty walki pełne" />
+      <PoolPanel label={FIGHT_POINTS_LABEL} iconSrc={CURRENCY_ICON_SRC.fightPoints} pool={fightPoints} fullText="Punkty walki pełne" />
       {state.kind === "failed" ? <ScreenAlert>{state.message}</ScreenAlert> : null}
       <OpponentRoster
         state={opponents.state}

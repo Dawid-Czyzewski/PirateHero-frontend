@@ -12,6 +12,7 @@ import {
   VICTORY_TITLE,
   characterLayerSrc,
   itemIconSrc,
+  itemImageSrc,
 } from "@/modules/character/layerAssets";
 import { variantCount } from "@/modules/character/appearance";
 import { EQUIPMENT_SLOTS, ITEM_TIERS } from "@/modules/character/equipment";
@@ -63,6 +64,10 @@ describe("item icons", () => {
   it("gives each of the twelve slot and tier pairs its own icon", () => {
     expect(allItemIcons).toHaveLength(12);
     expect(new Set(allItemIcons).size).toBe(12);
+  });
+
+  it("finds the icon of an item from its slot and tier", () => {
+    expect(itemImageSrc({ slot: "shorts", tier: 3 })).toBe("/icons/items/item-spodenki-3.png");
   });
 
   it("points every item icon at a file that exists", () => {

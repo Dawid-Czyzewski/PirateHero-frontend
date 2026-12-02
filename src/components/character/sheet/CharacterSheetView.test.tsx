@@ -22,10 +22,13 @@ const CHARACTER: CharacterSheet = {
   maxHp: 45,
   experience: { current: 120, required: 300 },
   stats: { strength: 4, endurance: 2, technique: 1, charisma: 5 },
+  bonuses: { strength: 0, endurance: 0, technique: 0, charisma: 0 },
   stamina: { current: 90, max: 100, nextPointInSeconds: 120 },
   fightPoints: { current: 10, max: 10, nextPointInSeconds: null },
   wallet: { onions: 12500, goldTeeth: 10, reach: 0, medals: 2 },
   appearance: { face: 3, hair: 1, beard: 7, skin: 4, tattoo: 0 },
+  equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
+  backpack: [],
 };
 
 function renderScreen() {
@@ -95,23 +98,36 @@ describe("CharacterSheetView", () => {
     const [onStage, row] = await screen.findAllByRole("region", { name: "Założony ekwipunek" });
     for (const worn of [onStage, row]) {
       expect(within(worn).getAllByRole("listitem").map((slot) => slot.textContent)).toEqual([
-        "RękawiceRękawice: pusty slot",
-        "SpodenkiSpodenki: pusty slot",
-        "ButyButy: pusty slot",
-        "DodatekDodatek: pusty slot",
+        "Rękawice: pusty slotRękawice",
+        "Spodenki: pusty slotSpodenki",
+        "Buty: pusty slotButy",
+        "Dodatek: pusty slotDodatek",
       ]);
     }
     expect(within(onStage).getAllByRole("list")).toHaveLength(2);
   });
 
-  it("shows an empty backpack with six places and a counter", async () => {
+  it("shows an empty backpack with sixteen places and a counter", async () => {
     fetchMock.mockResolvedValue({ kind: "loaded", character: CHARACTER });
     renderScreen();
 
     const backpack = await screen.findByRole("region", { name: "Plecak" });
-    expect(backpack).toHaveTextContent("Zajęte miejsca: 0 z 6");
-    expect(within(backpack).getAllByRole("listitem")).toHaveLength(6);
+    expect(backpack).toHaveTextContent("Zajęte miejsca: 0 z 16");
+    expect(within(backpack).getAllByRole("listitem")).toHaveLength(16);
     expect(within(backpack).getAllByRole("listitem")[0]).toHaveTextContent("Plecak, miejsce 1: puste");
+  });
+
+  it("shows owned items in the backpack and worn slots", async () => {
+    fetchMock.mockResolvedValue({
+      kind: "loaded",
+      character: { ...CHARACTER, equipment: { ...CHARACTER.equipment, shoes: { id: "1-3", slot: "shoes", tier: 2, level: 2, name: "Buty bokserskie", bonus: { stat: "technique", value: 2 }, price: 80 } }, backpack: [{ id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30 }] },
+    });
+    renderScreen();
+
+    const backpack = await screen.findByRole("region", { name: "Plecak" });
+    expect(backpack).toHaveTextContent("Zajęte miejsca: 1 z 16");
+    expect(within(backpack).getByRole("button", { name: "Plecak, miejsce 1: Bandaże bokserskie, zwykły, poziom 2, +1 siła" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Buty: Buty bokserskie, rzadki, poziom 2, +2 technika" }).length).toBeGreaterThan(0);
   });
 
   it("shows a skeleton while loading", () => {
