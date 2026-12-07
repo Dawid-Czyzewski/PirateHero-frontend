@@ -9,6 +9,7 @@ export const HAND_WRAPS: Item = {
   name: "Bandaże bokserskie",
   bonus: { stat: "strength", value: 1 },
   price: 30,
+  sellPrice: 7,
 };
 
 export const RED_GLOVES: Item = {
@@ -19,6 +20,7 @@ export const RED_GLOVES: Item = {
   name: "Czerwone rękawice treningowe",
   bonus: { stat: "strength", value: 2 },
   price: 80,
+  sellPrice: 20,
 };
 
 export const OLD_SNEAKERS: Item = {
@@ -29,6 +31,7 @@ export const OLD_SNEAKERS: Item = {
   name: "Stare tenisówki",
   bonus: { stat: "technique", value: 1 },
   price: 30,
+  sellPrice: 7,
 };
 
 export const GOLD_CHAIN: Item = {
@@ -39,10 +42,11 @@ export const GOLD_CHAIN: Item = {
   name: "Gruby łańcuch",
   bonus: { stat: "charisma", value: 3 },
   price: 200,
+  sellPrice: 50,
 };
 
 export const OFFER: ShopOffer = {
   tiles: [HAND_WRAPS, RED_GLOVES, OLD_SNEAKERS, GOLD_CHAIN, null, null],
-  secondsToRestock: 3 * 3600 + 20 * 60,
+  freeRerollInSeconds: 3 * 3600 + 20 * 60,
   rerollCost: 1,
 };

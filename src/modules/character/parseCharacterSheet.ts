@@ -34,13 +34,22 @@ function poolOf(value: unknown): RegenPool | null {
   return { ...pool, nextPointInSeconds };
 }
 
+function statBreakdownOf(value: unknown): { stats: CharacterStats; bonuses: CharacterStats } | null {
+  if (!isObject(value)) return null;
+  const rows = STATS.map(({ key }) => [key, countsOf(value[key], ["base", "items", "total"] as const)] as const);
+  if (rows.some(([, row]) => !row || row.base + row.items !== row.total)) return null;
+  const stat = (part: "base" | "items") => Object.fromEntries(rows.map(([key, row]) => [key, row?.[part] ?? 0])) as CharacterStats;
+  return { stats: stat("base"), bonuses: stat("items") };
+}
+
 export function parseCharacterSheet(body: unknown): CharacterSheet | null {
   if (!isObject(body)) return null;
   const { id, nick, level, maxHp } = body;
   if (typeof id !== "string" || typeof nick !== "string" || !isCount(level) || !isCount(maxHp)) return null;
 
-  const stats = parseStats(body.stats);
-  const bonuses = parseStats(body.bonuses);
+  const breakdown = statBreakdownOf(body.stats);
+  const stats = breakdown?.stats ?? null;
+  const bonuses = breakdown?.bonuses ?? null;
   const wallet = countsOf(body.wallet, CURRENCIES.map(({ key }) => key));
   const appearance = parseAppearance(body.appearance);
   const experience = experienceOf(body.experience);

@@ -1,11 +1,6 @@
-type ProgressBarProps = {
-  label: string;
-  value: number;
-  max: number;
-  fillClassName: string;
-  caption?: string;
-  className?: string;
-};
+import type { ReactNode } from "react";
+
+type ProgressBarProps = { label: string; value: number; max: number; fillClassName: string; caption?: ReactNode; className?: string };
 
 export function ProgressBar({ label, value, max, fillClassName, caption, className = "h-3.5" }: ProgressBarProps) {
   const percent = max > 0 ? Math.min(100, (value / max) * 100) : 0;
@@ -28,7 +23,7 @@ export function ProgressBar({ label, value, max, fillClassName, caption, classNa
           className="absolute inset-0 grid place-items-center font-cond text-sm leading-none font-bold tracking-[.04em] whitespace-nowrap text-white tabular-nums [text-shadow:0_1px_2px_#000]"
           aria-hidden="true"
         >
-          {caption}
+          <span>{caption}</span>
         </span>
       ) : null}
     </div>

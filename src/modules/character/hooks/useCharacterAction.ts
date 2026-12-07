@@ -44,10 +44,14 @@ export function useCharacterAction(): CharacterActionSession {
         router.replace(AUTH_ROUTES.login);
         return;
       }
-      const failed = isFailure(outcome);
-      const text = failed ? outcome.message : onSuccess(outcome as T);
-      setNotice((previous) => ({ kind: failed ? "error" : "success", text, id: (previous?.id ?? 0) + 1 }));
-      if (failed && outcome.reason === "refused") refresh();
+      if (isFailure(outcome)) {
+        const { message, reason } = outcome;
+        setNotice((previous) => ({ kind: "error", text: message, id: (previous?.id ?? 0) + 1 }));
+        if (reason === "refused") refresh();
+        return;
+      }
+      const text = onSuccess(outcome as T);
+      setNotice((previous) => ({ kind: "success", text, id: (previous?.id ?? 0) + 1 }));
     },
     [refresh, router],
   );

@@ -1,22 +1,20 @@
-import Link from "next/link";
+"use client";
+
+import { DROP_ZONE } from "@/components/character/equipment/dragStyles";
 import { ItemSlot } from "@/components/character/equipment/ItemSlot";
 import type { ItemPicker } from "@/components/character/equipment/WornSlots";
 import { SheetCard } from "@/components/character/sheet/SheetCard";
 import { BACKPACK_CAPACITY, backpackPlaces } from "@/modules/character/equipment";
-import { itemSummary, type Item } from "@/modules/character/item";
-import { SHOP_ROUTES } from "@/modules/shop/shopRoutes";
+import { useDropTarget } from "@/modules/character/hooks/ItemDragContext";
+import { itemSummary, type EquippedItems, type Item } from "@/modules/character/item";
 
-type BackpackCardProps = {
-  items: readonly Item[];
-  picker?: ItemPicker;
-  showShopLink?: boolean;
-};
+const BACKPACK_TARGET = { kind: "backpack" } as const;
 
-const SHOP_LINK =
-  "inline-flex min-h-11 -skew-x-12 items-center bg-blood px-4 font-display text-lg tracking-wider text-white transition hover:brightness-110";
+type BackpackCardProps = { items: readonly Item[]; equipment: EquippedItems; picker?: ItemPicker; onPreview?: (item: Item | null) => void };
 
-export function BackpackCard({ items, picker, showShopLink = false }: BackpackCardProps) {
+export function BackpackCard({ items, equipment, picker, onPreview }: BackpackCardProps) {
   const usage = `${items.length}/${BACKPACK_CAPACITY}`;
+  const drop = useDropTarget(BACKPACK_TARGET);
 
   return (
     <SheetCard
@@ -31,15 +29,7 @@ export function BackpackCard({ items, picker, showShopLink = false }: BackpackCa
         </p>
       }
     >
-      {showShopLink && items.length === 0 ? (
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-l-4 border-gold/60 bg-black/50 px-3 py-2">
-          <p className="m-0 font-cond text-base font-semibold text-white/85">Plecak jest pusty. Kup sprzęt, żeby wzmocnić zawodnika.</p>
-          <Link href={SHOP_ROUTES.shop} className={SHOP_LINK}>
-            <span className="inline-block skew-x-12">Do sklepu</span>
-          </Link>
-        </div>
-      ) : null}
-      <ul className="m-0 grid list-none grid-cols-4 gap-2 p-0 sm:grid-cols-8 sm:gap-2.5">
+      <ul {...drop} className={`m-0 grid list-none grid-cols-3 gap-2 p-0 sm:grid-cols-6 sm:gap-2.5 ${DROP_ZONE}`}>
         {backpackPlaces().map((place) => {
           const item = items[place - 1] ?? null;
           return (
@@ -48,6 +38,9 @@ export function BackpackCard({ items, picker, showShopLink = false }: BackpackCa
               item={item}
               selected={item !== null && item.id === picker?.selectedId}
               onSelect={picker?.onSelect}
+              onPreview={onPreview}
+              origin="backpack"
+              tooltip={item ? { price: "sell", worn: equipment[item.slot] } : undefined}
               description={`Plecak, miejsce ${place}: ${item ? itemSummary(item) : "puste"}`}
             />
           );

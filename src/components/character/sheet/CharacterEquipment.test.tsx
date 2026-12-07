@@ -1,12 +1,13 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CharacterSheetView } from "@/components/character/sheet/CharacterSheetView";
 import type { CharacterSheet } from "@/modules/character/characterSheet";
-import { equipItem, unequipItem } from "@/modules/character/equipmentApi";
+import { equipItem, sellItem, unequipItem } from "@/modules/character/equipmentApi";
 import { CharacterSheetProvider } from "@/modules/character/hooks/CharacterSheetContext";
 import type { Item } from "@/modules/character/item";
 import { fetchMyCharacter } from "@/modules/character/myCharacter";
+import { dragItem, startDrag } from "@/test/dragItem";
 
 const replace = vi.fn();
 const router = { replace };
@@ -17,14 +18,34 @@ vi.mock("@/modules/character/equipmentApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/character/equipmentApi")>()),
   equipItem: vi.fn(),
   unequipItem: vi.fn(),
+  sellItem: vi.fn(),
 }));
 
 const characterMock = vi.mocked(fetchMyCharacter);
 const equipMock = vi.mocked(equipItem);
 const unequipMock = vi.mocked(unequipItem);
+const sellMock = vi.mocked(sellItem);
 
-const WRAPS: Item = { id: "1-1", slot: "gloves", tier: 1, level: 3, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 2 }, price: 45 };
-const RED_GLOVES: Item = { id: "1-2", slot: "gloves", tier: 2, level: 3, name: "Czerwone rękawice treningowe", bonus: { stat: "strength", value: 3 }, price: 120 };
+const WRAPS: Item = {
+  id: "1-1",
+  slot: "gloves",
+  tier: 1,
+  level: 3,
+  name: "Bandaże bokserskie",
+  bonus: { stat: "strength", value: 2 },
+  price: 45,
+  sellPrice: 11,
+};
+const RED_GLOVES: Item = {
+  id: "1-2",
+  slot: "gloves",
+  tier: 2,
+  level: 3,
+  name: "Czerwone rękawice treningowe",
+  bonus: { stat: "strength", value: 3 },
+  price: 120,
+  sellPrice: 30,
+};
 
 const PLAYER: CharacterSheet = {
   id: "c1",
@@ -77,8 +98,8 @@ describe("character equipment", () => {
     await userEvent.click(await backpackSlot("Bandaże bokserskie"));
 
     const panel = within(screen.getByRole("dialog", { name: "Bandaże bokserskie" }));
-    expect(panel.getByText("Zwykły · poziom 3")).toBeInTheDocument();
-    expect(panel.getByText("+2 siła")).toBeInTheDocument();
+    expect(panel.getByText("Rękawice · Zwykły")).toBeInTheDocument();
+    expect(panel.getByText("+2 Siła")).toBeInTheDocument();
     expect(panel.getByRole("button", { name: "Załóż" })).toHaveFocus();
   });
 
@@ -91,13 +112,19 @@ describe("character equipment", () => {
 
     expect(equipMock).toHaveBeenCalledWith(WRAPS.id);
     expect(await screen.findByRole("status")).toHaveTextContent("Założono: Bandaże bokserskie");
-    expect(strength()).toBe("7 (+2)");
+    expect(screen.getByRole("status")).toHaveClass("sr-only");
+    expect(strength()).toBe("7");
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getAllByRole("button", { name: /Rękawice: Bandaże bokserskie/ }).length).toBeGreaterThan(0);
   });
 
   it("swaps the worn item for another one from the backpack", async () => {
-    const swapped: CharacterSheet = { ...WEARING_WRAPS, bonuses: { ...PLAYER.bonuses, strength: 3 }, equipment: { ...PLAYER.equipment, gloves: RED_GLOVES }, backpack: [WRAPS] };
+    const swapped: CharacterSheet = {
+      ...WEARING_WRAPS,
+      bonuses: { ...PLAYER.bonuses, strength: 3 },
+      equipment: { ...PLAYER.equipment, gloves: RED_GLOVES },
+      backpack: [WRAPS],
+    };
     equipMock.mockResolvedValue({ kind: "updated", character: swapped });
     renderSheet(WEARING_WRAPS);
 
@@ -105,7 +132,7 @@ describe("character equipment", () => {
     await userEvent.click(screen.getByRole("button", { name: "Załóż" }));
 
     expect(await screen.findByRole("status")).toHaveTextContent("Założono: Czerwone rękawice treningowe");
-    expect(strength()).toBe("8 (+3)");
+    expect(strength()).toBe("8");
     expect(await backpackSlot("Bandaże bokserskie")).toBeInTheDocument();
   });
 
@@ -144,14 +171,6 @@ describe("character equipment", () => {
     expect(strength()).toBe("5");
   });
 
-  it("invites the player to the shop when the backpack is empty", async () => {
-    renderSheet({ ...PLAYER, backpack: [] });
-
-    const backpack = within(await screen.findByRole("region", { name: "Plecak" }));
-    expect(backpack.getByText("Plecak jest pusty. Kup sprzęt, żeby wzmocnić zawodnika.")).toBeInTheDocument();
-    expect(backpack.getByRole("link", { name: "Do sklepu" })).toHaveAttribute("href", "/sklep");
-  });
-
   it("sends an expired session to the login page", async () => {
     unequipMock.mockResolvedValue({ kind: "unauthenticated" });
     renderSheet(WEARING_WRAPS);
@@ -161,5 +180,166 @@ describe("character equipment", () => {
     await userEvent.click(screen.getByRole("button", { name: "Zdejmij" }));
 
     await vi.waitFor(() => expect(replace).toHaveBeenCalledWith("/login"));
+  });
+
+  it("explains a stat and max HP with the base and the items", async () => {
+    renderSheet(WEARING_WRAPS);
+
+    await userEvent.hover(await screen.findByText("7"));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Siła: 7 = 5 baza + 2 przedmioty");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Baza z treningu: 5");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Przedmioty: +2");
+
+    await userEvent.unhover(screen.getByText("7"));
+    await userEvent.hover(screen.getByText("35"));
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Maks. HP: 35 = 20 + 15");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Kondycja 2 × 10 = 20");
+    expect(screen.getByRole("tooltip")).toHaveTextContent("Poziom 3 × 5 = 15");
+  });
+
+  it("shows the item tooltip with the sell price and the worn item to compare", async () => {
+    renderSheet(WEARING_WRAPS);
+
+    await userEvent.hover(await backpackSlot("Czerwone rękawice"));
+
+    const tooltip = screen.getByRole("tooltip");
+    expect(tooltip).toHaveTextContent("Czerwone rękawice treningowe");
+    expect(tooltip).toHaveTextContent(`Sprzedaż: ${RED_GLOVES.sellPrice}`);
+    expect(tooltip).toHaveTextContent("Założone: Bandaże bokserskie (+2 Siła)");
+    expect(tooltip).toHaveTextContent("Zmiana: +1 Siła");
+  });
+
+  it("sells a backpack item from the panel", async () => {
+    sellMock.mockResolvedValue({ kind: "sold", character: { ...PLAYER, wallet: { ...PLAYER.wallet, onions: 111 }, backpack: [RED_GLOVES] }, earned: 11 });
+    renderSheet(PLAYER);
+
+    await userEvent.click(await backpackSlot("Bandaże bokserskie"));
+    await userEvent.click(screen.getByRole("button", { name: "Sprzedaj za 11" }));
+
+    expect(sellMock).toHaveBeenCalledWith({ type: "backpack", index: 0 });
+    expect(await screen.findByRole("status")).toHaveTextContent("Sprzedano: Bandaże bokserskie za 11 Cebulionów");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("sells a worn item from its slot", async () => {
+    sellMock.mockResolvedValue({ kind: "sold", character: { ...PLAYER, backpack: [RED_GLOVES] }, earned: 11 });
+    renderSheet(WEARING_WRAPS);
+
+    const [wornGloves] = await screen.findAllByRole("button", { name: /Rękawice: Bandaże bokserskie/ });
+    await userEvent.click(wornGloves);
+    await userEvent.click(screen.getByRole("button", { name: "Sprzedaj za 11" }));
+
+    expect(sellMock).toHaveBeenCalledWith({ type: "slot", slot: "gloves" });
+  });
+
+  it("explains a failed sale in Polish", async () => {
+    sellMock.mockResolvedValue({ kind: "failure", reason: "not-found", message: "Tego przedmiotu nie ma już w plecaku. Odśwież stronę." });
+    renderSheet(PLAYER);
+
+    await userEvent.click(await backpackSlot("Bandaże bokserskie"));
+    await userEvent.click(screen.getByRole("button", { name: "Sprzedaj za 11" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Tego przedmiotu nie ma już w plecaku. Odśwież stronę.");
+  });
+
+  it("has six backpack places", async () => {
+    renderSheet(PLAYER);
+
+    const backpack = within(await screen.findByRole("region", { name: "Plecak" }));
+    expect(backpack.getAllByRole("listitem")).toHaveLength(6);
+  });
+
+  describe("drag and drop", () => {
+    function dropZone(key: string): Element {
+      const zone = document.querySelector(`[data-drop-target="${key}"]`);
+      if (!zone) throw new Error(`Missing drop zone ${key}`);
+      return zone;
+    }
+
+    async function wornGloves() {
+      const [slot] = await screen.findAllByRole("button", { name: /Rękawice: Bandaże bokserskie/ });
+      return slot;
+    }
+
+    it("equips a backpack item dropped on its slot", async () => {
+      equipMock.mockResolvedValue({ kind: "updated", character: WEARING_WRAPS });
+      renderSheet(PLAYER);
+
+      await dragItem(await backpackSlot("Bandaże bokserskie"), dropZone("slot:gloves"));
+
+      expect(equipMock).toHaveBeenCalledWith(WRAPS.id);
+      expect(await screen.findByRole("status")).toHaveTextContent("Założono: Bandaże bokserskie");
+    });
+
+    it("rejects a backpack item dropped on another slot", async () => {
+      renderSheet(PLAYER);
+
+      const gesture = await startDrag(await backpackSlot("Bandaże bokserskie"));
+      gesture.hover(dropZone("slot:shoes"));
+      expect(dropZone("slot:shoes")).toHaveAttribute("data-drop", "invalid");
+      expect(dropZone("slot:gloves")).toHaveAttribute("data-drop", "valid");
+      gesture.drop(dropZone("slot:shoes"));
+
+      expect(equipMock).not.toHaveBeenCalled();
+    });
+
+    it("takes off a worn item dropped on the backpack", async () => {
+      unequipMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, backpack: [RED_GLOVES, WRAPS] } });
+      renderSheet(WEARING_WRAPS);
+
+      await dragItem(await wornGloves(), dropZone("backpack"));
+
+      expect(unequipMock).toHaveBeenCalledWith("gloves");
+    });
+
+    it("shows the sell zone with the price and sells the dropped item", async () => {
+      sellMock.mockResolvedValue({ kind: "sold", character: { ...PLAYER, backpack: [RED_GLOVES] }, earned: WRAPS.sellPrice });
+      renderSheet(WEARING_WRAPS);
+
+      const gesture = await startDrag(await wornGloves());
+      gesture.hover(null);
+      const zone = dropZone("sell");
+      expect(zone).toHaveTextContent(`Sprzedaj za${WRAPS.sellPrice}`);
+      gesture.drop(zone);
+
+      expect(sellMock).toHaveBeenCalledWith({ type: "slot", slot: "gloves" });
+      expect(await screen.findByRole("status")).toHaveTextContent(`Sprzedano: Bandaże bokserskie za ${WRAPS.sellPrice} Cebulionów`);
+      expect(document.querySelector('[data-drop-target="sell"]')).toBeNull();
+    });
+
+    it("scrolls the page while an item is held at the bottom edge", async () => {
+      const scrollBy = vi.spyOn(window, "scrollBy").mockImplementation(() => undefined);
+      renderSheet(PLAYER);
+
+      const gesture = await startDrag(await backpackSlot("Bandaże bokserskie"));
+      gesture.hover(null);
+      fireEvent.pointerMove(window, { pointerId: 1, pointerType: "mouse", clientX: 200, clientY: window.innerHeight - 10 });
+
+      await vi.waitFor(() => expect(scrollBy).toHaveBeenCalledWith(0, expect.any(Number)));
+      expect(scrollBy.mock.calls[0]?.[1]).toBeGreaterThan(0);
+      gesture.drop(null);
+      scrollBy.mockRestore();
+    });
+
+    it("cancels a drag with Escape", async () => {
+      renderSheet(PLAYER);
+
+      const gesture = await startDrag(await backpackSlot("Bandaże bokserskie"));
+      gesture.hover(dropZone("slot:gloves"));
+      await userEvent.keyboard("{Escape}");
+      gesture.drop(dropZone("slot:gloves"));
+
+      expect(equipMock).not.toHaveBeenCalled();
+      expect(dropZone("slot:gloves")).toHaveAttribute("data-drop", "idle");
+    });
+
+    it("still opens the item panel with a click after a drag", async () => {
+      renderSheet(PLAYER);
+
+      const slot = await backpackSlot("Bandaże bokserskie");
+      await dragItem(slot, null);
+      await userEvent.click(slot);
+      expect(screen.getByRole("dialog", { name: "Bandaże bokserskie" })).toBeInTheDocument();
+    });
   });
 });

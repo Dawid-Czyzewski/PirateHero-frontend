@@ -35,8 +35,21 @@ export const STATS: readonly { key: StatKey; label: string }[] = [
   { key: "charisma", label: "Charyzma" },
 ];
 
-export function statValueLabel(base: number, bonus: number): string {
-  return bonus > 0 ? `${base + bonus} (+${bonus})` : String(base);
+export const HP_PER_ENDURANCE = 10;
+
+export const HP_PER_LEVEL = 5;
+
+export type StatBreakdown = { base: number; items: number; total: number };
+
+export function statBreakdown(sheet: Pick<CharacterSheet, "stats" | "bonuses">, stat: StatKey): StatBreakdown {
+  const base = sheet.stats[stat];
+  const items = sheet.bonuses[stat];
+  return { base, items, total: base + items };
+}
+
+export function hitPointsBreakdown(sheet: Pick<CharacterSheet, "stats" | "bonuses" | "level">): { endurance: number; fromEndurance: number; fromLevel: number } {
+  const endurance = statBreakdown(sheet, "endurance").total;
+  return { endurance, fromEndurance: endurance * HP_PER_ENDURANCE, fromLevel: sheet.level * HP_PER_LEVEL };
 }
 
 export const CURRENCIES: readonly { key: CurrencyKey; label: string }[] = [

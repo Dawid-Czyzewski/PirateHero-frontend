@@ -107,27 +107,27 @@ describe("CharacterSheetView", () => {
     expect(within(onStage).getAllByRole("list")).toHaveLength(2);
   });
 
-  it("shows an empty backpack with sixteen places and a counter", async () => {
+  it("shows an empty backpack with six places and a counter", async () => {
     fetchMock.mockResolvedValue({ kind: "loaded", character: CHARACTER });
     renderScreen();
 
     const backpack = await screen.findByRole("region", { name: "Plecak" });
-    expect(backpack).toHaveTextContent("Zajęte miejsca: 0 z 16");
-    expect(within(backpack).getAllByRole("listitem")).toHaveLength(16);
+    expect(backpack).toHaveTextContent("Zajęte miejsca: 0 z 6");
+    expect(within(backpack).getAllByRole("listitem")).toHaveLength(6);
     expect(within(backpack).getAllByRole("listitem")[0]).toHaveTextContent("Plecak, miejsce 1: puste");
   });
 
   it("shows owned items in the backpack and worn slots", async () => {
     fetchMock.mockResolvedValue({
       kind: "loaded",
-      character: { ...CHARACTER, equipment: { ...CHARACTER.equipment, shoes: { id: "1-3", slot: "shoes", tier: 2, level: 2, name: "Buty bokserskie", bonus: { stat: "technique", value: 2 }, price: 80 } }, backpack: [{ id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30 }] },
+      character: { ...CHARACTER, equipment: { ...CHARACTER.equipment, shoes: { id: "1-3", slot: "shoes", tier: 2, level: 2, name: "Buty bokserskie", bonus: { stat: "technique", value: 2 }, price: 80, sellPrice: 20 } }, backpack: [{ id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30, sellPrice: 7 }] },
     });
     renderScreen();
 
     const backpack = await screen.findByRole("region", { name: "Plecak" });
-    expect(backpack).toHaveTextContent("Zajęte miejsca: 1 z 16");
-    expect(within(backpack).getByRole("button", { name: "Plecak, miejsce 1: Bandaże bokserskie, zwykły, poziom 2, +1 siła" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Buty: Buty bokserskie, rzadki, poziom 2, +2 technika" }).length).toBeGreaterThan(0);
+    expect(backpack).toHaveTextContent("Zajęte miejsca: 1 z 6");
+    expect(within(backpack).getByRole("button", { name: "Plecak, miejsce 1: Bandaże bokserskie, zwykły, +1 Siła" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Buty: Buty bokserskie, rzadki, +2 Technika" }).length).toBeGreaterThan(0);
   });
 
   it("shows a skeleton while loading", () => {

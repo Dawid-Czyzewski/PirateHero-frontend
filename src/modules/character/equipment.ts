@@ -19,7 +19,7 @@ export const EQUIPMENT_SLOTS: readonly EquipmentSlotDefinition[] = [
   { slot: "accessory", label: "Dodatek", side: "right" },
 ];
 
-export const BACKPACK_CAPACITY = 16;
+export const BACKPACK_CAPACITY = 6;
 
 export function slotsOnSide(side: EquipmentSide): readonly EquipmentSlotDefinition[] {
   return EQUIPMENT_SLOTS.filter((definition) => definition.side === side);

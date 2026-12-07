@@ -1,13 +1,26 @@
+"use client";
+
 import Image from "next/image";
+import { DRAG_SOURCE, DROP_ZONE } from "@/components/character/equipment/dragStyles";
 import { TIER_FRAME } from "@/components/character/equipment/itemTier";
+import { ItemTooltip, type ItemPrice } from "@/components/character/equipment/ItemTooltip";
+import { Tooltip } from "@/components/ui/Tooltip";
+import { useDragSource, useDropTarget } from "@/modules/character/hooks/ItemDragContext";
 import type { Item } from "@/modules/character/item";
+import type { DragOrigin, DropTarget } from "@/modules/character/itemDrag";
 import { EQUIPMENT_SLOT_SRC, itemImageSrc } from "@/modules/character/layerAssets";
+
+export type SlotTooltip = { price: ItemPrice; worn?: Item | null };
 
 type ItemSlotProps = {
   description: string;
   item?: Item | null;
+  tooltip?: SlotTooltip;
   selected?: boolean;
   onSelect?: (item: Item) => void;
+  onPreview?: (item: Item | null) => void;
+  origin?: DragOrigin;
+  dropTarget?: DropTarget;
   caption?: string;
   className?: string;
 };
@@ -27,22 +40,62 @@ function SlotArt({ item }: { item: Item | null }) {
 
 const FRAME = "relative block aspect-square w-full min-w-11";
 
-export function ItemSlot({ description, item = null, selected = false, onSelect, caption, className = "" }: ItemSlotProps) {
+type FilledSlotProps = Required<Pick<ItemSlotProps, "description" | "selected">> &
+  Pick<ItemSlotProps, "tooltip" | "onSelect" | "onPreview" | "origin"> & { item: Item };
+
+function FilledSlot({ item, description, tooltip, selected, onSelect, onPreview, origin }: FilledSlotProps) {
+  const drag = useDragSource(origin ? { origin, item } : null);
+  const frame = `${FRAME} ${DRAG_SOURCE} rounded-sm border-2 ${TIER_FRAME[item.tier]}`;
+
   return (
-    <li className={`grid min-w-0 justify-items-center gap-1 text-center ${className}`}>
-      {item && onSelect ? (
-        <button
-          type="button"
-          className={`${FRAME} rounded-sm border-2 ${TIER_FRAME[item.tier]} transition hover:brightness-125 aria-pressed:outline-3 aria-pressed:outline-offset-2 aria-pressed:outline-white`}
-          aria-label={description}
-          aria-pressed={selected}
-          onClick={() => onSelect(item)}
-        >
-          <SlotArt item={item} />
-        </button>
+    <Tooltip
+      content={<ItemTooltip item={item} price={tooltip?.price ?? "sell"} worn={tooltip?.worn} />}
+      onOpenChange={(open) => onPreview?.(open ? item : null)}
+    >
+      {(trigger) =>
+        onSelect ? (
+          <button
+            {...trigger}
+            {...drag}
+            type="button"
+            className={`${frame} transition hover:brightness-125 aria-pressed:outline-3 aria-pressed:outline-offset-2 aria-pressed:outline-white`}
+            aria-label={description}
+            aria-pressed={selected}
+            onClick={() => onSelect(item)}
+          >
+            <SlotArt item={item} />
+          </button>
+        ) : (
+          <span {...trigger} {...drag} role="img" tabIndex={0} aria-label={description} className={frame}>
+            <SlotArt item={item} />
+          </span>
+        )
+      }
+    </Tooltip>
+  );
+}
+
+export function ItemSlot({
+  description,
+  item = null,
+  tooltip,
+  selected = false,
+  onSelect,
+  onPreview,
+  origin,
+  dropTarget,
+  caption,
+  className = "",
+}: ItemSlotProps) {
+  const drop = useDropTarget(dropTarget ?? null);
+
+  return (
+    <li {...drop} className={`grid min-w-0 justify-items-center gap-1 text-center ${DROP_ZONE} ${className}`}>
+      {item ? (
+        <FilledSlot item={item} description={description} tooltip={tooltip} selected={selected} onSelect={onSelect} onPreview={onPreview} origin={origin} />
       ) : (
-        <span className={`${FRAME} ${item ? `rounded-sm border-2 ${TIER_FRAME[item.tier]}` : ""}`}>
-          <SlotArt item={item} />
+        <span className={FRAME}>
+          <SlotArt item={null} />
           <span className="sr-only">{description}</span>
         </span>
       )}

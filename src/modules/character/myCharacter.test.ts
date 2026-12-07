@@ -1,3 +1,4 @@
+import { characterResponse } from "@/modules/character/__fixtures__/characterResponse";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getJson, type ApiResult } from "@/lib/api/apiClient";
 import { fetchMyCharacter } from "@/modules/character/myCharacter";
@@ -22,6 +23,8 @@ const CHARACTER = {
   backpack: [],
 };
 
+const RESPONSE = characterResponse(CHARACTER);
+
 function respond(status: number, body: unknown = null): ApiResult {
   return { kind: "response", status, body };
 }
@@ -32,29 +35,29 @@ describe("fetchMyCharacter", () => {
   });
 
   it("returns the parsed character sheet", async () => {
-    getJsonMock.mockResolvedValue(respond(200, { ...CHARACTER, "@context": "/api/contexts/Character" }));
+    getJsonMock.mockResolvedValue(respond(200, { ...RESPONSE, "@context": "/api/contexts/Character" }));
 
     expect(await fetchMyCharacter()).toEqual({ kind: "loaded", character: CHARACTER });
     expect(getJsonMock).toHaveBeenCalledWith("/api/me/character");
   });
 
   it("keeps the items in the backpack", async () => {
-    getJsonMock.mockResolvedValue(respond(200, { ...CHARACTER, backpack: [{ id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30 }] }));
+    getJsonMock.mockResolvedValue(respond(200, { ...RESPONSE, backpack: [{ id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30, sellPrice: 7 }] }));
 
-    expect(await fetchMyCharacter()).toEqual({ kind: "loaded", character: { ...CHARACTER, backpack: [{ id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30 }] } });
+    expect(await fetchMyCharacter()).toEqual({ kind: "loaded", character: { ...CHARACTER, backpack: [{ id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30, sellPrice: 7 }] } });
   });
 
   it("keeps the worn items per slot", async () => {
-    getJsonMock.mockResolvedValue(respond(200, { ...CHARACTER, equipment: { ...CHARACTER.equipment, gloves: { id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30 } } }));
+    getJsonMock.mockResolvedValue(respond(200, { ...RESPONSE, equipment: { ...CHARACTER.equipment, gloves: { id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30, sellPrice: 7 } } }));
 
-    expect(await fetchMyCharacter()).toEqual({ kind: "loaded", character: { ...CHARACTER, equipment: { ...CHARACTER.equipment, gloves: { id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30 } } } });
+    expect(await fetchMyCharacter()).toEqual({ kind: "loaded", character: { ...CHARACTER, equipment: { ...CHARACTER.equipment, gloves: { id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30, sellPrice: 7 } } } });
   });
 
   it("accepts full stamina without a regeneration timer", async () => {
-    const full = { ...CHARACTER, stamina: { current: 100, max: 100, nextPointInSeconds: null } };
-    getJsonMock.mockResolvedValue(respond(200, full));
+    const stamina = { current: 100, max: 100, nextPointInSeconds: null };
+    getJsonMock.mockResolvedValue(respond(200, { ...RESPONSE, stamina }));
 
-    expect(await fetchMyCharacter()).toEqual({ kind: "loaded", character: full });
+    expect(await fetchMyCharacter()).toEqual({ kind: "loaded", character: { ...CHARACTER, stamina } });
   });
 
   it.each([
@@ -69,27 +72,29 @@ describe("fetchMyCharacter", () => {
   });
 
   it.each([
-    ["missing nick", { ...CHARACTER, nick: undefined }],
-    ["text level", { ...CHARACTER, level: "3" }],
-    ["missing stat", { ...CHARACTER, stats: { strength: 4, endurance: 2, technique: 1 } }],
-    ["missing experience", { ...CHARACTER, experience: undefined }],
-    ["missing stamina", { ...CHARACTER, stamina: undefined }],
-    ["stamina above max", { ...CHARACTER, stamina: { current: 101, max: 100, nextPointInSeconds: null } }],
-    ["text regeneration time", { ...CHARACTER, stamina: { current: 90, max: 100, nextPointInSeconds: "120" } }],
-    ["missing regeneration time", { ...CHARACTER, stamina: { current: 90, max: 100 } }],
-    ["missing fight points", { ...CHARACTER, fightPoints: undefined }],
-    ["fight points above max", { ...CHARACTER, fightPoints: { current: 11, max: 10, nextPointInSeconds: null } }],
-    ["text experience", { ...CHARACTER, experience: { current: "120", required: 300 } }],
-    ["negative experience", { ...CHARACTER, experience: { current: -1, required: 300 } }],
-    ["experience above threshold", { ...CHARACTER, experience: { current: 300, required: 300 } }],
-    ["zero threshold", { ...CHARACTER, experience: { current: 0, required: 0 } }],
-    ["negative amount", { ...CHARACTER, wallet: { ...CHARACTER.wallet, medals: -1 } }],
-    ["unknown variant", { ...CHARACTER, appearance: { ...CHARACTER.appearance, skin: 5 } }],
-    ["missing backpack", { ...CHARACTER, backpack: undefined }],
-    ["missing equipment", { ...CHARACTER, equipment: undefined }],
-    ["worn item without id", { ...CHARACTER, equipment: { ...CHARACTER.equipment, shoes: { name: "Buty bokserskie" } } }],
-    ["item worn in the wrong slot", { ...CHARACTER, equipment: { ...CHARACTER.equipment, shoes: { id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30 } } }],
-    ["backpack item without id", { ...CHARACTER, backpack: [{ name: "Bandaże bokserskie" }] }],
+    ["missing nick", { ...RESPONSE, nick: undefined }],
+    ["text level", { ...RESPONSE, level: "3" }],
+    ["missing stat", { ...RESPONSE, stats: { ...RESPONSE.stats, charisma: undefined } }],
+    ["flat stats", { ...RESPONSE, stats: CHARACTER.stats }],
+    ["total not matching base and items", { ...RESPONSE, stats: { ...RESPONSE.stats, strength: { base: 4, items: 1, total: 4 } } }],
+    ["missing experience", { ...RESPONSE, experience: undefined }],
+    ["missing stamina", { ...RESPONSE, stamina: undefined }],
+    ["stamina above max", { ...RESPONSE, stamina: { current: 101, max: 100, nextPointInSeconds: null } }],
+    ["text regeneration time", { ...RESPONSE, stamina: { current: 90, max: 100, nextPointInSeconds: "120" } }],
+    ["missing regeneration time", { ...RESPONSE, stamina: { current: 90, max: 100 } }],
+    ["missing fight points", { ...RESPONSE, fightPoints: undefined }],
+    ["fight points above max", { ...RESPONSE, fightPoints: { current: 11, max: 10, nextPointInSeconds: null } }],
+    ["text experience", { ...RESPONSE, experience: { current: "120", required: 300 } }],
+    ["negative experience", { ...RESPONSE, experience: { current: -1, required: 300 } }],
+    ["experience above threshold", { ...RESPONSE, experience: { current: 300, required: 300 } }],
+    ["zero threshold", { ...RESPONSE, experience: { current: 0, required: 0 } }],
+    ["negative amount", { ...RESPONSE, wallet: { ...CHARACTER.wallet, medals: -1 } }],
+    ["unknown variant", { ...RESPONSE, appearance: { ...CHARACTER.appearance, skin: 5 } }],
+    ["missing backpack", { ...RESPONSE, backpack: undefined }],
+    ["missing equipment", { ...RESPONSE, equipment: undefined }],
+    ["worn item without id", { ...RESPONSE, equipment: { ...CHARACTER.equipment, shoes: { name: "Buty bokserskie" } } }],
+    ["item worn in the wrong slot", { ...RESPONSE, equipment: { ...CHARACTER.equipment, shoes: { id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30, sellPrice: 7 } } }],
+    ["backpack item without id", { ...RESPONSE, backpack: [{ name: "Bandaże bokserskie" }] }],
     ["empty body", null],
   ])("treats a response with %s as unavailable", async (_, body) => {
     getJsonMock.mockResolvedValue(respond(200, body));

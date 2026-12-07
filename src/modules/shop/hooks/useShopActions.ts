@@ -4,6 +4,7 @@ import { useCallback } from "react";
 import { useCharacterAction, type ActionNotice } from "@/modules/character/hooks/useCharacterAction";
 import { useCharacterSheetSession } from "@/modules/character/hooks/CharacterSheetContext";
 import type { Item } from "@/modules/character/item";
+import type { PurchaseTarget } from "@/modules/character/itemDrag";
 import { purchaseItem, rerollShop } from "@/modules/shop/shopApi";
 import { withoutItem, type ShopOffer } from "@/modules/shop/shopOffer";
 
@@ -12,7 +13,7 @@ export const REROLL_ACTION = "reroll";
 export type ShopActionsSession = {
   pending: string | null;
   notice: ActionNotice | null;
-  buy: (item: Item) => void;
+  buy: (item: Item, target?: PurchaseTarget) => void;
   reroll: () => void;
 };
 
@@ -23,12 +24,16 @@ export function useShopActions(replaceOffer: ReplaceOffer): ShopActionsSession {
   const { pending, notice, run } = useCharacterAction();
 
   const buy = useCallback(
-    (item: Item) =>
-      void run(item.id, () => purchaseItem(item.id), ({ character }) => {
-        updateCharacter(() => character);
-        replaceOffer((offer) => withoutItem(offer, item.id));
-        return `Kupiono: ${item.name}`;
-      }),
+    (item: Item, target: PurchaseTarget = "backpack") =>
+      void run(
+        item.id,
+        () => purchaseItem(item.id, target),
+        ({ character }) => {
+          updateCharacter(() => character);
+          replaceOffer((offer) => withoutItem(offer, item.id));
+          return target === "backpack" ? `Kupiono: ${item.name}` : `Kupiono i założono: ${item.name}`;
+        },
+      ),
     [replaceOffer, run, updateCharacter],
   );
 

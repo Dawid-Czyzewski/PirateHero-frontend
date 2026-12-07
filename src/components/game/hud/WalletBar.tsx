@@ -14,9 +14,7 @@ export function WalletBar({ wallet }: { wallet: Wallet }) {
           >
             <GameIcon src={CURRENCY_ICON_SRC[key]} size={36} />
             <dt className="sr-only">{currencyLabel(key)}</dt>
-            <dd className="m-0 font-cond text-base leading-none font-bold text-gold-light tabular-nums sm:text-xl">
-              {formatAmount(wallet[key])}
-            </dd>
+            <dd className="m-0 font-cond text-base leading-none font-bold text-gold-light tabular-nums sm:text-xl">{formatAmount(wallet[key])}</dd>
           </div>
         ))}
       </dl>

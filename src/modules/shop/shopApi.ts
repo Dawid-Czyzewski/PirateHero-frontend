@@ -9,6 +9,7 @@ import {
   type CharacterActionResult,
   type Unauthenticated,
 } from "@/modules/character/characterAction";
+import type { PurchaseTarget } from "@/modules/character/itemDrag";
 import { parseShopOffer, type ShopOffer } from "@/modules/shop/shopOffer";
 
 export const SHOP_PATH = "/api/me/shop";
@@ -39,8 +40,8 @@ export async function fetchShopOffer(): Promise<ShopOfferResult> {
   return offer ? { kind: "loaded", offer } : { kind: "unavailable" };
 }
 
-export async function purchaseItem(itemId: string): Promise<CharacterActionResult> {
-  return characterActionResult(await postJson(PURCHASES_PATH, { itemId }), SHOP_ERRORS);
+export async function purchaseItem(itemId: string, target: PurchaseTarget = "backpack"): Promise<CharacterActionResult> {
+  return characterActionResult(await postJson(PURCHASES_PATH, { itemId, target }), SHOP_ERRORS);
 }
 
 export async function rerollShop(): Promise<RerollResult> {

@@ -1,3 +1,4 @@
+import { characterResponse } from "@/modules/character/__fixtures__/characterResponse";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { postJson, type ApiResult } from "@/lib/api/apiClient";
 import { trainStat, type TrainStatResult } from "@/modules/character/trainStat";
@@ -32,7 +33,7 @@ describe("trainStat", () => {
   });
 
   it("posts the chosen stat and returns the updated character", async () => {
-    postJsonMock.mockResolvedValue(respond(200, CHARACTER));
+    postJsonMock.mockResolvedValue(respond(200, characterResponse(CHARACTER)));
 
     expect(await trainStat("strength")).toEqual({ kind: "trained", character: CHARACTER });
     expect(postJsonMock).toHaveBeenCalledWith("/api/me/character/training", { stat: "strength" });

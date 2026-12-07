@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 for (const width of widths) {
-  test(`landing przy ${width}px`, async ({ page }) => {
+  test(`landing at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/");
 

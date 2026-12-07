@@ -33,6 +33,7 @@ export const CREATOR_HEADER = { src: "/character/naglowek.webp", width: 1200, he
 export const SHEET_HEADER = { src: "/character/naglowek-postac.webp", width: 1460, height: 313 } as const;
 export const TRAINING_HEADER = { src: "/character/naglowek-trening.webp", width: 904, height: 283 } as const;
 export const OCTAGON_HEADER = { src: "/character/naglowek-oktagon.webp", width: 1147, height: 330 } as const;
+export const SHOP_HEADER = { src: "/character/naglowek-sklep.webp", width: 1033, height: 343 } as const;
 export const VICTORY_TITLE = { src: "/character/napis-wygrana.webp", width: 1111, height: 328 } as const;
 export const DEFEAT_TITLE = { src: "/character/napis-przegrana.webp", width: 1419, height: 283 } as const;
 

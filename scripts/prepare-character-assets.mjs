@@ -21,6 +21,8 @@ const ALPHA_FLOOR = 16;
 const INK_DISTANCE = 200;
 const PREVIEW_BACKGROUND = { r: 11, g: 11, b: 15 };
 const FRINGE_SPILL = 24;
+const EDGE_BLUR = 2.2;
+const EDGE_CONTRAST = 2.6;
 
 const SHEETS = {
   "01-cialo-skora": { prefix: "cialo", count: 5, grid: null },
@@ -39,6 +41,7 @@ const SINGLES = [
   { file: "10-naglowek-oktagon.png", out: "naglowek-oktagon", kind: "title", trim: true },
   { file: "10-napis-wygrana.png", out: "napis-wygrana", kind: "title", trim: true },
   { file: "10-napis-przegrana.png", out: "napis-przegrana", kind: "title", trim: true },
+  { file: "12-naglowek-sklep.png", out: "naglowek-sklep", kind: "title", trim: true, smooth: true },
 ];
 
 const ITEM_SLOTS = ["rekawice", "spodenki", "buty", "dodatek"];
@@ -108,10 +111,7 @@ function cleanBannerRgba(rgba) {
     const max = Math.max(r, g, b);
     const min = Math.min(r, g, b);
     const sat = max === 0 ? 0 : (max - min) / max;
-    const isGlow =
-      a < 220 &&
-      sat > 0.25 &&
-      ((g > r + 8 && g > b + 8) || (r > 70 && r > g * 1.35 && r > b * 1.35 && g < 110));
+    const isGlow = a < 220 && sat > 0.25 && ((g > r + 8 && g > b + 8) || (r > 70 && r > g * 1.35 && r > b * 1.35 && g < 110));
     if (isGlow) {
       data[i + 3] = 0;
       continue;
@@ -175,13 +175,7 @@ function chromaKey(rgba, distance = GREEN_DISTANCE) {
     if (y > maxY) maxY = y;
   }
 
-  return {
-    data,
-    width,
-    height,
-    opaque,
-    bbox: opaque === 0 ? null : { minX, minY, maxX, maxY, w: maxX - minX + 1, h: maxY - minY + 1 },
-  };
+  return { data, width, height, opaque, bbox: opaque === 0 ? null : { minX, minY, maxX, maxY, w: maxX - minX + 1, h: maxY - minY + 1 } };
 }
 
 function softKey(rgba) {
@@ -242,7 +236,9 @@ async function toTrimmedIconPng(keyed, size) {
     .raw()
     .toBuffer({ resolveWithObject: true });
   const clean = despill({ data: Buffer.from(data), width: info.width, height: info.height });
-  return sharp(clean.data, { raw: { width: clean.width, height: clean.height, channels: 4 } }).png().toBuffer();
+  return sharp(clean.data, { raw: { width: clean.width, height: clean.height, channels: 4 } })
+    .png()
+    .toBuffer();
 }
 
 async function toFramePng(keyed, size) {
@@ -250,6 +246,19 @@ async function toFramePng(keyed, size) {
     .resize(size.width, size.height, { fit: "fill" })
     .png()
     .toBuffer();
+}
+
+async function smoothEdges(keyed) {
+  const raw = { raw: { width: keyed.width, height: keyed.height, channels: 4 } };
+  const alpha = await sharp(keyed.data, raw)
+    .extractChannel(3)
+    .blur(EDGE_BLUR)
+    .linear(EDGE_CONTRAST, -128 * (EDGE_CONTRAST - 1))
+    .raw()
+    .toBuffer();
+  const data = Buffer.from(keyed.data);
+  for (let i = 0; i < alpha.length; i += 1) data[i * 4 + 3] = alpha[i];
+  return { ...keyed, data };
 }
 
 async function toTrimmedPng(keyed) {
@@ -278,11 +287,7 @@ function sliceSheet(rgba, cols, rows) {
           .ensureAlpha()
           .raw()
           .toBuffer({ resolveWithObject: true })
-          .then(({ data, info }) => ({
-            data: Buffer.from(data),
-            width: info.width,
-            height: info.height,
-          })),
+          .then(({ data, info }) => ({ data: Buffer.from(data), width: info.width, height: info.height })),
       );
     }
   }
@@ -349,7 +354,8 @@ async function processSingles(report) {
     const src = path.join(SOURCE, item.file);
     try {
       const rgba = await loadRgba(src);
-      const keyed = keyFor(item.kind, rgba);
+      const flat = keyFor(item.kind, rgba);
+      const keyed = item.smooth ? await smoothEdges(flat) : flat;
       const png = item.trim ? await toTrimmedPng(keyed) : await toFramePng(keyed, item.kind === "scene" ? FRAME : BANNER);
       const base = path.join(OUT_CHARACTER, item.out);
       await saveWebpAndPng(png, base);
@@ -409,20 +415,13 @@ function analyzeAlignment(report) {
   const ref = bodies[0];
   const drift = report.bboxes
     .filter((b) => b?.w)
-    .map((b) => ({
-      id: b.id,
-      dMinX: b.minX - ref.minX,
-      dMinY: b.minY - ref.minY,
-      dW: b.w - ref.w,
-      dH: b.h - ref.h,
-    }))
+    .map((b) => ({ id: b.id, dMinX: b.minX - ref.minX, dMinY: b.minY - ref.minY, dW: b.w - ref.w, dH: b.h - ref.h }))
     .filter((d) => Math.abs(d.dMinX) > 24 || Math.abs(d.dMinY) > 24 || Math.abs(d.dW) > 40 || Math.abs(d.dH) > 40);
 
   report.alignment = {
     reference: ref.id,
     drifted: drift,
-    note:
-      "Jeśli warstwy to pełne ciała (nie osobne overlaye), stackowanie w kreatorze zasłoni dolne warstwy — to problem generatora, nie kadru.",
+    note: "Jeśli warstwy to pełne ciała (nie osobne overlaye), stackowanie w kreatorze zasłoni dolne warstwy — to problem generatora, nie kadru.",
   };
 }
 

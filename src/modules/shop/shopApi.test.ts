@@ -1,3 +1,4 @@
+import { characterResponse } from "@/modules/character/__fixtures__/characterResponse";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getJson, postJson, type ApiResult } from "@/lib/api/apiClient";
 import { HAND_WRAPS, OFFER } from "@/modules/shop/__fixtures__/shop";
@@ -60,17 +61,29 @@ describe("purchaseItem", () => {
   });
 
   it("posts the tile and returns the updated character", async () => {
-    postJsonMock.mockResolvedValue(respond(200, CHARACTER));
+    postJsonMock.mockResolvedValue(respond(200, characterResponse(CHARACTER)));
 
     expect(await purchaseItem("1-1")).toEqual({ kind: "updated", character: CHARACTER });
-    expect(postJsonMock).toHaveBeenCalledWith("/api/me/shop/purchases", { itemId: "1-1" });
+    expect(postJsonMock).toHaveBeenCalledWith("/api/me/shop/purchases", { itemId: "1-1", target: "backpack" });
   });
 
   it.each<[string, ApiResult, CharacterActionResult]>([
-    ["missing onions", respond(409, { detail: "Za mało Cebulionów: potrzeba 80, masz 70." }), { kind: "failure", reason: "refused", message: "Za mało Cebulionów: potrzeba 80, masz 70." }],
-    ["full backpack", respond(409, { detail: "Plecak jest pełny (16 przedmiotów)." }), { kind: "failure", reason: "refused", message: "Plecak jest pełny (16 przedmiotów)." }],
+    [
+      "missing onions",
+      respond(409, { detail: "Za mało Cebulionów: potrzeba 80, masz 70." }),
+      { kind: "failure", reason: "refused", message: "Za mało Cebulionów: potrzeba 80, masz 70." },
+    ],
+    [
+      "full backpack",
+      respond(409, { detail: "Plecak jest pełny (16 przedmiotów)." }),
+      { kind: "failure", reason: "refused", message: "Plecak jest pełny (16 przedmiotów)." },
+    ],
     ["conflict without detail", respond(409), { kind: "failure", reason: "refused", message: SHOP_ERRORS.refused }],
-    ["sold out", respond(404, { detail: "Tego przedmiotu nie ma w ofercie sklepu." }), { kind: "failure", reason: "not-found", message: SHOP_ERRORS["not-found"] }],
+    [
+      "sold out",
+      respond(404, { detail: "Tego przedmiotu nie ma w ofercie sklepu." }),
+      { kind: "failure", reason: "not-found", message: SHOP_ERRORS["not-found"] },
+    ],
     ["rejected body", respond(422), { kind: "failure", reason: "invalid", message: SHOP_ERRORS.invalid }],
     ["server error", respond(503), { kind: "failure", reason: "unexpected", message: SHOP_ERRORS.unexpected }],
     ["broken character", respond(200, { id: "c1" }), { kind: "failure", reason: "unexpected", message: SHOP_ERRORS.unexpected }],
@@ -96,7 +109,11 @@ describe("rerollShop", () => {
   });
 
   it.each<[string, ApiResult, RerollResult]>([
-    ["no gold teeth", respond(409, { detail: "Za mało Złotych Zębów: potrzeba 1, masz 0." }), { kind: "failure", reason: "refused", message: "Za mało Złotych Zębów: potrzeba 1, masz 0." }],
+    [
+      "no gold teeth",
+      respond(409, { detail: "Za mało Złotych Zębów: potrzeba 1, masz 0." }),
+      { kind: "failure", reason: "refused", message: "Za mało Złotych Zębów: potrzeba 1, masz 0." },
+    ],
     ["server error", respond(500), { kind: "failure", reason: "unexpected", message: SHOP_ERRORS.unexpected }],
     ["expired session", respond(401), { kind: "unauthenticated" }],
   ])("maps %s", async (_, response, expected) => {

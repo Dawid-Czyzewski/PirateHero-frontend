@@ -1,9 +1,10 @@
 "use client";
 
 import { useCallback } from "react";
-import { equipItem, unequipItem } from "@/modules/character/equipmentApi";
+import { equipItem, sellItem, unequipItem, type ItemSource } from "@/modules/character/equipmentApi";
 import { useCharacterAction, type ActionNotice } from "@/modules/character/hooks/useCharacterAction";
 import { useCharacterSheetSession } from "@/modules/character/hooks/CharacterSheetContext";
+import type { CharacterSheet } from "@/modules/character/characterSheet";
 import type { Item } from "@/modules/character/item";
 
 export type EquipmentSession = {
@@ -11,10 +12,19 @@ export type EquipmentSession = {
   notice: ActionNotice | null;
   equip: (item: Item) => Promise<void>;
   unequip: (item: Item) => Promise<void>;
+  sell: (item: Item) => Promise<void>;
 };
 
+function sourceOf(character: CharacterSheet | null, item: Item): ItemSource | null {
+  if (!character) return null;
+  if (character.equipment[item.slot]?.id === item.id) return { type: "slot", slot: item.slot };
+  const index = character.backpack.findIndex((packed) => packed.id === item.id);
+  return index >= 0 ? { type: "backpack", index } : null;
+}
+
 export function useEquipment(): EquipmentSession {
-  const { updateCharacter } = useCharacterSheetSession();
+  const { state, updateCharacter } = useCharacterSheetSession();
+  const character = state.kind === "loaded" ? state.character : null;
   const { pending, notice, run } = useCharacterAction();
 
   const equip = useCallback(
@@ -35,5 +45,17 @@ export function useEquipment(): EquipmentSession {
     [run, updateCharacter],
   );
 
-  return { pending, notice, equip, unequip };
+  const sell = useCallback(
+    async (item: Item) => {
+      const source = sourceOf(character, item);
+      if (!source) return;
+      await run(item.id, () => sellItem(source), ({ character: updated, earned }) => {
+        updateCharacter(() => updated);
+        return `Sprzedano: ${item.name} za ${earned} Cebulionów`;
+      });
+    },
+    [character, run, updateCharacter],
+  );
+
+  return { pending, notice, equip, unequip, sell };
 }

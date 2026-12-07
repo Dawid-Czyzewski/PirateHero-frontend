@@ -12,6 +12,7 @@ export type Item = {
   name: string;
   bonus: ItemBonus;
   price: number;
+  sellPrice: number;
 };
 
 export type EquippedItems = Record<EquipmentSlot, Item | null>;
@@ -29,11 +30,25 @@ export function statLabel(stat: StatKey): string {
 }
 
 export function bonusLabel({ stat, value }: ItemBonus): string {
-  return `+${value} ${statLabel(stat).toLowerCase()}`;
+  return `+${value} ${statLabel(stat)}`;
+}
+
+export function slotLabel(slot: EquipmentSlot): string {
+  return EQUIPMENT_SLOTS.find((definition) => definition.slot === slot)?.label ?? slot;
+}
+
+export function bonusDifference(item: Item, worn: Item | null): number {
+  return item.bonus.value - (worn?.bonus.value ?? 0);
+}
+
+export type StatPreview = { stat: StatKey; change: number };
+
+export function statPreview(item: Item, equipment: EquippedItems): StatPreview | null {
+  return equipment[item.slot]?.id === item.id ? null : { stat: item.bonus.stat, change: bonusDifference(item, equipment[item.slot]) };
 }
 
 export function itemSummary(item: Item): string {
-  return `${item.name}, ${TIER_LABEL[item.tier].toLowerCase()}, poziom ${item.level}, ${bonusLabel(item.bonus)}`;
+  return `${item.name}, ${TIER_LABEL[item.tier].toLowerCase()}, ${bonusLabel(item.bonus)}`;
 }
 
 function isSlot(value: unknown): value is EquipmentSlot {
@@ -55,11 +70,11 @@ function bonusOf(value: unknown): ItemBonus | null {
 
 export function parseItem(value: unknown): Item | null {
   if (!isObject(value)) return null;
-  const { id, slot, tier, level, name, price } = value;
+  const { id, slot, tier, level, name, price, sellPrice } = value;
   const bonus = bonusOf(value.bonus);
   if (typeof id !== "string" || typeof name !== "string" || !isSlot(slot) || !isTier(tier) || !bonus) return null;
-  if (!isCount(level) || level === 0 || !isCount(price)) return null;
-  return { id, slot, tier, level, name, bonus, price };
+  if (!isCount(level) || level === 0 || !isCount(price) || !isCount(sellPrice)) return null;
+  return { id, slot, tier, level, name, bonus, price, sellPrice };
 }
 
 export function parseItemList(value: unknown): Item[] | null {

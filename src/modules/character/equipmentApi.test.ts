@@ -1,3 +1,4 @@
+import { characterResponse } from "@/modules/character/__fixtures__/characterResponse";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { postJson, type ApiResult } from "@/lib/api/apiClient";
 import type { CharacterActionResult } from "@/modules/character/characterAction";
@@ -7,7 +8,7 @@ vi.mock("@/lib/api/apiClient", () => ({ postJson: vi.fn() }));
 
 const postJsonMock = vi.mocked(postJson);
 
-const WRAPS = { id: "1-1", slot: "gloves", tier: 1, level: 1, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 15 };
+const WRAPS = { id: "1-1", slot: "gloves", tier: 1, level: 1, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 15, sellPrice: 3 };
 
 const CHARACTER = {
   id: "c1",
@@ -35,14 +36,14 @@ describe("equipment service", () => {
   });
 
   it("equips an item from the backpack", async () => {
-    postJsonMock.mockResolvedValue(respond(200, CHARACTER));
+    postJsonMock.mockResolvedValue(respond(200, characterResponse(CHARACTER)));
 
     expect(await equipItem("1-1")).toEqual({ kind: "updated", character: CHARACTER });
     expect(postJsonMock).toHaveBeenCalledWith("/api/me/equipment/equip", { itemId: "1-1" });
   });
 
   it("takes off the item of a slot", async () => {
-    postJsonMock.mockResolvedValue(respond(200, { ...CHARACTER, equipment: { ...CHARACTER.equipment, gloves: null }, backpack: [WRAPS] }));
+    postJsonMock.mockResolvedValue(respond(200, characterResponse({ ...CHARACTER, equipment: { ...CHARACTER.equipment, gloves: null }, backpack: [WRAPS] })));
 
     expect((await unequipItem("gloves")).kind).toBe("updated");
     expect(postJsonMock).toHaveBeenCalledWith("/api/me/equipment/unequip", { slot: "gloves" });
