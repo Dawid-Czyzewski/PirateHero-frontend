@@ -6,6 +6,7 @@ import { GameHud } from "@/components/game/hud/GameHud";
 import { CharacterSheetProvider } from "@/modules/character/hooks/CharacterSheetContext";
 import type { CharacterSheet } from "@/modules/character/characterSheet";
 import { fetchMyCharacter } from "@/modules/character/myCharacter";
+import { backpackOf } from "@/test/backpack";
 
 const replace = vi.fn();
 const router = { replace };
@@ -28,7 +29,7 @@ const CHARACTER: CharacterSheet = {
   wallet: { onions: 12500, goldTeeth: 10, reach: 0, medals: 2 },
   appearance: { face: 3, hair: 1, beard: 7, skin: 4, tattoo: 0 },
   equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
-  backpack: [],
+  backpack: backpackOf(),
 };
 
 function renderScreen() {
@@ -120,7 +121,7 @@ describe("CharacterSheetView", () => {
   it("shows owned items in the backpack and worn slots", async () => {
     fetchMock.mockResolvedValue({
       kind: "loaded",
-      character: { ...CHARACTER, equipment: { ...CHARACTER.equipment, shoes: { id: "1-3", slot: "shoes", tier: 2, level: 2, name: "Buty bokserskie", bonus: { stat: "technique", value: 2 }, price: 80, sellPrice: 20 } }, backpack: [{ id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30, sellPrice: 7 }] },
+      character: { ...CHARACTER, equipment: { ...CHARACTER.equipment, shoes: { id: "1-3", slot: "shoes", tier: 2, level: 2, name: "Buty bokserskie", bonus: { stat: "technique", value: 2 }, price: 80, sellPrice: 20 } }, backpack: backpackOf({ id: "1-1", slot: "gloves", tier: 1, level: 2, name: "Bandaże bokserskie", bonus: { stat: "strength", value: 1 }, price: 30, sellPrice: 7 }) },
     });
     renderScreen();
 

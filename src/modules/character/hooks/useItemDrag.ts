@@ -2,7 +2,16 @@
 
 import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { DESK_QUERY, MOBILE_BOTTOM_BAR } from "@/lib/ui/tooltipPosition";
-import { dropAction, parseTargetKey, targetKey, type DragSource, type DropAction, type DropTarget, type Inventory } from "@/modules/character/itemDrag";
+import {
+  dropAction,
+  isSourcePlace,
+  parseTargetKey,
+  targetKey,
+  type DragSource,
+  type DropAction,
+  type DropTarget,
+  type Inventory,
+} from "@/modules/character/itemDrag";
 
 export const DROP_TARGET_ATTRIBUTE = "data-drop-target";
 
@@ -183,7 +192,7 @@ export function useItemDrag(inventory: Inventory, onDrop: (action: DropAction) =
 
   const dropState = useCallback(
     (target: DropTarget): DropState => {
-      if (!drag || (drag.source.origin === "backpack" && target.kind === "backpack")) return "idle";
+      if (!drag || isSourcePlace(drag.source, target)) return "idle";
       return dropAction(drag.source, target, inventory) ? "valid" : "invalid";
     },
     [drag, inventory],

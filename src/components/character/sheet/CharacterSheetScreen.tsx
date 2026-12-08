@@ -16,13 +16,13 @@ import { StageLayout } from "@/components/game/StageLayout";
 import type { CharacterSheet } from "@/modules/character/characterSheet";
 import { useEquipment } from "@/modules/character/hooks/useEquipment";
 import { useOwnedSelection } from "@/modules/character/hooks/useOwnedSelection";
-import { performDrop, type DropAction } from "@/modules/character/itemDrag";
+import { performDrop, type DropAction, type Inventory } from "@/modules/character/itemDrag";
 
 export function CharacterSheetScreen({ character }: { character: CharacterSheet }) {
   const { selected, select, clear } = useOwnedSelection(character);
   const equipment = useEquipment();
-  const picker: ItemPicker = { selectedId: selected?.item.id ?? null, onSelect: select };
-  const inventory = { onions: character.wallet.onions, backpackSize: character.backpack.length, equipment: character.equipment };
+  const picker: ItemPicker = { selected: selected?.source ?? null, onSelect: select };
+  const inventory: Inventory = { onions: character.wallet.onions, backpack: character.backpack, equipment: character.equipment };
   const onDrop = (action: DropAction) => {
     clear();
     performDrop(action, equipment);
@@ -55,7 +55,7 @@ export function CharacterSheetScreen({ character }: { character: CharacterSheet 
           <StatsCard character={character} />
           <ResourcesCard stamina={character.stamina} fightPoints={character.fightPoints} wallet={character.wallet} />
           <div className={WIDE_CARD}>
-            <BackpackCard items={character.backpack} equipment={character.equipment} picker={picker} />
+            <BackpackCard backpack={character.backpack} equipment={character.equipment} picker={picker} />
           </div>
         </StageLayout>
       </ItemDragArea>

@@ -7,7 +7,7 @@ import { ItemTooltip, type ItemPrice } from "@/components/character/equipment/It
 import { Tooltip } from "@/components/ui/Tooltip";
 import { useDragSource, useDropTarget } from "@/modules/character/hooks/ItemDragContext";
 import type { Item } from "@/modules/character/item";
-import type { DragOrigin, DropTarget } from "@/modules/character/itemDrag";
+import type { DragSource, DropTarget } from "@/modules/character/itemDrag";
 import { EQUIPMENT_SLOT_SRC, itemImageSrc } from "@/modules/character/layerAssets";
 
 export type SlotTooltip = { price: ItemPrice; worn?: Item | null };
@@ -17,9 +17,9 @@ type ItemSlotProps = {
   item?: Item | null;
   tooltip?: SlotTooltip;
   selected?: boolean;
-  onSelect?: (item: Item) => void;
+  onSelect?: () => void;
   onPreview?: (item: Item | null) => void;
-  origin?: DragOrigin;
+  dragSource?: DragSource | null;
   dropTarget?: DropTarget;
   caption?: string;
   className?: string;
@@ -41,10 +41,10 @@ function SlotArt({ item }: { item: Item | null }) {
 const FRAME = "relative block aspect-square w-full min-w-11";
 
 type FilledSlotProps = Required<Pick<ItemSlotProps, "description" | "selected">> &
-  Pick<ItemSlotProps, "tooltip" | "onSelect" | "onPreview" | "origin"> & { item: Item };
+  Pick<ItemSlotProps, "tooltip" | "onSelect" | "onPreview" | "dragSource"> & { item: Item };
 
-function FilledSlot({ item, description, tooltip, selected, onSelect, onPreview, origin }: FilledSlotProps) {
-  const drag = useDragSource(origin ? { origin, item } : null);
+function FilledSlot({ item, description, tooltip, selected, onSelect, onPreview, dragSource }: FilledSlotProps) {
+  const drag = useDragSource(dragSource ?? null);
   const frame = `${FRAME} ${DRAG_SOURCE} rounded-sm border-2 ${TIER_FRAME[item.tier]}`;
 
   return (
@@ -61,7 +61,7 @@ function FilledSlot({ item, description, tooltip, selected, onSelect, onPreview,
             className={`${frame} transition hover:brightness-125 aria-pressed:outline-3 aria-pressed:outline-offset-2 aria-pressed:outline-white`}
             aria-label={description}
             aria-pressed={selected}
-            onClick={() => onSelect(item)}
+            onClick={onSelect}
           >
             <SlotArt item={item} />
           </button>
@@ -82,7 +82,7 @@ export function ItemSlot({
   selected = false,
   onSelect,
   onPreview,
-  origin,
+  dragSource,
   dropTarget,
   caption,
   className = "",
@@ -92,7 +92,15 @@ export function ItemSlot({
   return (
     <li {...drop} className={`grid min-w-0 justify-items-center gap-1 text-center ${DROP_ZONE} ${className}`}>
       {item ? (
-        <FilledSlot item={item} description={description} tooltip={tooltip} selected={selected} onSelect={onSelect} onPreview={onPreview} origin={origin} />
+        <FilledSlot
+          item={item}
+          description={description}
+          tooltip={tooltip}
+          selected={selected}
+          onSelect={onSelect}
+          onPreview={onPreview}
+          dragSource={dragSource}
+        />
       ) : (
         <span className={FRAME}>
           <SlotArt item={null} />

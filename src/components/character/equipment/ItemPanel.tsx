@@ -10,18 +10,16 @@ import { usePopover } from "@/lib/ui/usePopover";
 type ItemPanelProps = {
   item: Item;
   worn: boolean;
-  pending: boolean;
   onEquip: (item: Item) => void;
   onUnequip: (item: Item) => void;
   onSell: (item: Item) => void;
   onClose: () => void;
 };
 
-const ACTION =
-  "min-h-11 flex-1 -skew-x-12 bg-blood px-4 py-2 font-display text-xl tracking-wider text-white transition enabled:hover:brightness-110 disabled:cursor-wait disabled:opacity-60";
+const ACTION = "min-h-11 flex-1 -skew-x-12 bg-blood px-4 py-2 font-display text-xl tracking-wider text-white transition hover:brightness-110";
 const CLOSE = "min-h-11 border border-white/25 bg-black/60 px-4 font-cond text-base font-bold tracking-[.08em] text-white/85 uppercase hover:bg-black/80";
 
-export function ItemPanel({ item, worn, pending, onEquip, onUnequip, onSell, onClose }: ItemPanelProps) {
+export function ItemPanel({ item, worn, onEquip, onUnequip, onSell, onClose }: ItemPanelProps) {
   const panel = useRef<HTMLElement>(null);
   usePopover(panel, onClose);
   const titleId = `item-panel-${item.id}`;
@@ -52,10 +50,10 @@ export function ItemPanel({ item, worn, pending, onEquip, onUnequip, onSell, onC
         </div>
       </div>
       <div className="flex flex-wrap gap-3">
-        <button type="button" className={ACTION} disabled={pending} onClick={() => (worn ? onUnequip(item) : onEquip(item))}>
+        <button type="button" className={ACTION} onClick={() => (worn ? onUnequip(item) : onEquip(item))}>
           <span className="inline-block skew-x-12">{worn ? "Zdejmij" : "Załóż"}</span>
         </button>
-        <button type="button" className={CLOSE} disabled={pending} onClick={() => onSell(item)}>
+        <button type="button" className={CLOSE} onClick={() => onSell(item)}>
           Sprzedaj za {item.sellPrice}
         </button>
         <button type="button" className={CLOSE} onClick={onClose}>

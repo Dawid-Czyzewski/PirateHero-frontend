@@ -77,12 +77,6 @@ export function parseItem(value: unknown): Item | null {
   return { id, slot, tier, level, name, bonus, price, sellPrice };
 }
 
-export function parseItemList(value: unknown): Item[] | null {
-  if (!Array.isArray(value)) return null;
-  const items = value.map(parseItem);
-  return items.every((item) => item !== null) ? items : null;
-}
-
 export function parseEquipment(value: unknown): EquippedItems | null {
   if (!isObject(value)) return null;
   const equipment = { ...EMPTY_EQUIPMENT };

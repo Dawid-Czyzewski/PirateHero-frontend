@@ -8,6 +8,7 @@ import { fetchMyCharacter } from "@/modules/character/myCharacter";
 import { GOLD_CHAIN, HAND_WRAPS, OFFER, RED_GLOVES } from "@/modules/shop/__fixtures__/shop";
 import { fetchShopOffer, purchaseItem, rerollShop } from "@/modules/shop/shopApi";
 import { dragItem, startDrag } from "@/test/dragItem";
+import { backpackOf } from "@/test/backpack";
 
 const replace = vi.fn();
 const router = { replace };
@@ -39,7 +40,7 @@ const PLAYER: CharacterSheet = {
   wallet: { onions: 100, goldTeeth: 10, reach: 0, medals: 0 },
   appearance: { face: 0, hair: 0, beard: 0, skin: 0, tattoo: 0 },
   equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
-  backpack: [],
+  backpack: backpackOf(),
 };
 
 function renderShop(character: CharacterSheet = PLAYER) {
@@ -95,12 +96,12 @@ describe("ShopView", () => {
   });
 
   it("buys a dragged item, confirms it, empties the tile and fills the backpack", async () => {
-    purchaseMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, wallet: { ...PLAYER.wallet, onions: 70 }, backpack: [HAND_WRAPS] } });
+    purchaseMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, wallet: { ...PLAYER.wallet, onions: 70 }, backpack: backpackOf(HAND_WRAPS) } });
     renderShop();
 
-    await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack"));
+    await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack:0"));
 
-    expect(purchaseMock).toHaveBeenCalledWith(HAND_WRAPS.id, "backpack");
+    expect(purchaseMock).toHaveBeenCalledWith(HAND_WRAPS.id, { type: "backpack", index: 0 });
     expect(await screen.findByText("Kupiono: Bandaże bokserskie")).toBeInTheDocument();
     expect((await tiles()).getAllByText("Pusty kafelek")).toHaveLength(3);
     expect(screen.getByText("Zajęte miejsca: 1 z 6")).toBeInTheDocument();
@@ -112,18 +113,18 @@ describe("ShopView", () => {
     renderShop({ ...PLAYER, backpack: Array.from({ length: 6 }, (_, index) => ({ ...HAND_WRAPS, id: `0-${index}` })) });
 
     expect(await screen.findByText("Plecak jest pełny. Sprzedaj coś, zanim kupisz kolejny przedmiot.")).toBeInTheDocument();
-    await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack"));
+    await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack:0"));
     expect(purchaseMock).not.toHaveBeenCalled();
 
     await dragItem(await tile(/Bandaże bokserskie/), dropZone("slot:gloves"));
-    expect(purchaseMock).toHaveBeenCalledWith(HAND_WRAPS.id, "gloves");
+    expect(purchaseMock).toHaveBeenCalledWith(HAND_WRAPS.id, { type: "slot", slot: "gloves" });
   });
 
   it("shows the Polish reason of a refused purchase and refreshes the character", async () => {
     purchaseMock.mockResolvedValue({ kind: "failure", reason: "refused", message: "Za mało Cebulionów: potrzeba 30, masz 10." });
     renderShop();
 
-    await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack"));
+    await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack:0"));
 
     expect(await screen.findByRole("alert")).toHaveTextContent("Za mało Cebulionów: potrzeba 30, masz 10.");
     await vi.waitFor(() => expect(characterMock).toHaveBeenCalledTimes(2));
@@ -133,10 +134,10 @@ describe("ShopView", () => {
     purchaseMock.mockResolvedValue({ kind: "failure", reason: "unexpected", message: "Serwer ma chwilowy problem. Spróbuj ponownie za moment." });
     renderShop();
 
-    await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack"));
+    await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack:0"));
     expect(await screen.findByRole("alert")).toHaveTextContent("Serwer ma chwilowy problem.");
 
-    await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack"));
+    await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack:0"));
     await vi.waitFor(() => expect(purchaseMock).toHaveBeenCalledTimes(2));
   });
 
@@ -184,13 +185,49 @@ describe("ShopView", () => {
 
   describe("drag and drop", () => {
     it("buys an item dragged onto the backpack", async () => {
-      purchaseMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, backpack: [HAND_WRAPS] } });
+      purchaseMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, backpack: backpackOf(HAND_WRAPS) } });
       renderShop();
 
-      await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack"));
+      await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack:0"));
 
-      expect(purchaseMock).toHaveBeenCalledWith(HAND_WRAPS.id, "backpack");
+      expect(purchaseMock).toHaveBeenCalledWith(HAND_WRAPS.id, { type: "backpack", index: 0 });
       expect(await screen.findByText("Kupiono: Bandaże bokserskie")).toBeInTheDocument();
+    });
+
+    it("buys into the exact backpack place and never onto a taken one", async () => {
+      purchaseMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, backpack: backpackOf(RED_GLOVES, null, null, HAND_WRAPS) } });
+      renderShop({ ...PLAYER, backpack: backpackOf(RED_GLOVES) });
+
+      await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack:0"));
+      expect(purchaseMock).not.toHaveBeenCalled();
+
+      await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack:3"));
+      expect(purchaseMock).toHaveBeenCalledWith(HAND_WRAPS.id, { type: "backpack", index: 3 });
+      expect(await screen.findByRole("button", { name: /Plecak, miejsce 4: Bandaże bokserskie/ })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Plecak, miejsce 1: Czerwone rękawice/ })).toBeInTheDocument();
+    });
+
+    it("shows the bought item at once without waiting for the server", async () => {
+      purchaseMock.mockReturnValue(new Promise(() => undefined));
+      renderShop();
+
+      await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack:2"));
+
+      expect(screen.getByRole("button", { name: /Plecak, miejsce 3: Bandaże bokserskie/ })).toBeInTheDocument();
+      expect((await tiles()).getAllByText("Pusty kafelek")).toHaveLength(3);
+      expect(screen.getByText("Zajęte miejsca: 1 z 6")).toBeInTheDocument();
+    });
+
+    it("takes a failed purchase back and brings the tile back", async () => {
+      purchaseMock.mockResolvedValue({ kind: "failure", reason: "refused", message: "To miejsce w plecaku jest zajęte." });
+      renderShop();
+
+      await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack:2"));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("To miejsce w plecaku jest zajęte.");
+      expect(screen.getByText("Plecak, miejsce 3: puste")).toBeInTheDocument();
+      await vi.waitFor(() => expect(offerMock).toHaveBeenCalledTimes(2));
+      expect(await tile(/Bandaże bokserskie/)).toBeInTheDocument();
     });
 
     it("buys and wears an item dragged onto its slot", async () => {
@@ -199,7 +236,7 @@ describe("ShopView", () => {
 
       await dragItem(await tile(/Czerwone rękawice/), dropZone("slot:gloves"));
 
-      expect(purchaseMock).toHaveBeenCalledWith(RED_GLOVES.id, "gloves");
+      expect(purchaseMock).toHaveBeenCalledWith(RED_GLOVES.id, { type: "slot", slot: "gloves" });
       expect(await screen.findByText("Kupiono i założono: Czerwone rękawice treningowe")).toBeInTheDocument();
     });
 
@@ -212,7 +249,7 @@ describe("ShopView", () => {
       expect(dropZone("slot:gloves")).toHaveAttribute("data-drop", "valid");
       expect(dropZone("slot:shoes")).toHaveAttribute("data-drop", "invalid");
       expect(dropZone("slot:shoes")).toHaveAttribute("data-over");
-      expect(dropZone("backpack")).toHaveAttribute("data-drop", "valid");
+      expect(dropZone("backpack:0")).toHaveAttribute("data-drop", "valid");
       expect(document.querySelector('[data-drop-target="sell"]')).toBeNull();
 
       gesture.drop(dropZone("slot:shoes"));
@@ -224,18 +261,18 @@ describe("ShopView", () => {
     it("refuses to drop an item the player cannot afford", async () => {
       renderShop();
 
-      await dragItem(await tile(/Gruby łańcuch/), dropZone("backpack"));
+      await dragItem(await tile(/Gruby łańcuch/), dropZone("backpack:0"));
 
       expect(purchaseMock).not.toHaveBeenCalled();
     });
 
     it("starts dragging on touch after a long press", async () => {
-      purchaseMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, backpack: [HAND_WRAPS] } });
+      purchaseMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, backpack: backpackOf(HAND_WRAPS) } });
       renderShop();
 
-      await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack"), "touch");
+      await dragItem(await tile(/Bandaże bokserskie/), dropZone("backpack:0"), "touch");
 
-      expect(purchaseMock).toHaveBeenCalledWith(HAND_WRAPS.id, "backpack");
+      expect(purchaseMock).toHaveBeenCalledWith(HAND_WRAPS.id, { type: "backpack", index: 0 });
     });
   });
 });

@@ -9,13 +9,13 @@ import { useDragSource } from "@/modules/character/hooks/ItemDragContext";
 import { itemSummary, type EquippedItems, type Item } from "@/modules/character/item";
 import { itemImageSrc } from "@/modules/character/layerAssets";
 
-type ShopTilesProps = { tiles: readonly (Item | null)[]; equipment: EquippedItems; pending: string | null; onPreview: (item: Item | null) => void };
+type ShopTilesProps = { tiles: readonly (Item | null)[]; equipment: EquippedItems; onPreview: (item: Item | null) => void };
 
 const TILE = "relative grid aspect-square w-full place-items-center border-2 bg-black/55 transition";
 
-type ShopTileProps = { item: Item; worn: Item | null; buying: boolean; onPreview: (item: Item | null) => void };
+type ShopTileProps = { item: Item; worn: Item | null; onPreview: (item: Item | null) => void };
 
-function ShopTile({ item, worn, buying, onPreview }: ShopTileProps) {
+function ShopTile({ item, worn, onPreview }: ShopTileProps) {
   const drag = useDragSource({ origin: "shop", item });
 
   return (
@@ -27,8 +27,7 @@ function ShopTile({ item, worn, buying, onPreview }: ShopTileProps) {
           role="img"
           tabIndex={0}
           aria-label={itemSummary(item)}
-          aria-busy={buying}
-          className={`${TILE} ${DRAG_SOURCE} ${TIER_FRAME[item.tier]} cursor-grab hover:brightness-125 aria-busy:animate-pulse`}
+          className={`${TILE} ${DRAG_SOURCE} ${TIER_FRAME[item.tier]} cursor-grab hover:brightness-125`}
         >
           <span className="relative block size-[72%]">
             <Image
@@ -45,13 +44,13 @@ function ShopTile({ item, worn, buying, onPreview }: ShopTileProps) {
   );
 }
 
-export function ShopTiles({ tiles, equipment, pending, onPreview }: ShopTilesProps) {
+export function ShopTiles({ tiles, equipment, onPreview }: ShopTilesProps) {
   return (
     <ul className="m-0 grid w-full list-none grid-cols-3 gap-2 p-0 sm:gap-3" aria-label="Oferta sklepu">
       {tiles.map((item, index) => (
         <li key={item?.id ?? `sold-${index}`} className="min-w-0">
           {item ? (
-            <ShopTile item={item} worn={equipment[item.slot]} buying={item.id === pending} onPreview={onPreview} />
+            <ShopTile item={item} worn={equipment[item.slot]} onPreview={onPreview} />
           ) : (
             <span className={`${TILE} border-dashed border-white/10`}>
               <span className="sr-only">Pusty kafelek</span>

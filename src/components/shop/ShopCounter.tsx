@@ -51,7 +51,7 @@ export function ShopCounter({ state, equipment, goldTeeth, pending, onPreview, o
   return (
     <div className={`flex flex-col gap-3 ${COUNTER_WIDTH}`}>
       <ShopRestock offer={offer} goldTeeth={goldTeeth} rerolling={pending === REROLL_ACTION} onReroll={onReroll} />
-      <ShopTiles tiles={offer.tiles} equipment={equipment} pending={pending} onPreview={onPreview} />
+      <ShopTiles tiles={offer.tiles} equipment={equipment} onPreview={onPreview} />
     </div>
   );
 }

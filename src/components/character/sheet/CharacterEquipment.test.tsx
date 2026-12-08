@@ -3,11 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CharacterSheetView } from "@/components/character/sheet/CharacterSheetView";
 import type { CharacterSheet } from "@/modules/character/characterSheet";
-import { equipItem, sellItem, unequipItem } from "@/modules/character/equipmentApi";
+import { equipItem, moveBackpackItem, sellItem, unequipItem } from "@/modules/character/equipmentApi";
 import { CharacterSheetProvider } from "@/modules/character/hooks/CharacterSheetContext";
 import type { Item } from "@/modules/character/item";
 import { fetchMyCharacter } from "@/modules/character/myCharacter";
 import { dragItem, startDrag } from "@/test/dragItem";
+import { backpackOf } from "@/test/backpack";
 
 const replace = vi.fn();
 const router = { replace };
@@ -18,6 +19,7 @@ vi.mock("@/modules/character/equipmentApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/character/equipmentApi")>()),
   equipItem: vi.fn(),
   unequipItem: vi.fn(),
+  moveBackpackItem: vi.fn(),
   sellItem: vi.fn(),
 }));
 
@@ -25,6 +27,7 @@ const characterMock = vi.mocked(fetchMyCharacter);
 const equipMock = vi.mocked(equipItem);
 const unequipMock = vi.mocked(unequipItem);
 const sellMock = vi.mocked(sellItem);
+const moveMock = vi.mocked(moveBackpackItem);
 
 const WRAPS: Item = {
   id: "1-1",
@@ -60,14 +63,14 @@ const PLAYER: CharacterSheet = {
   wallet: { onions: 100, goldTeeth: 10, reach: 0, medals: 0 },
   appearance: { face: 0, hair: 0, beard: 0, skin: 0, tattoo: 0 },
   equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
-  backpack: [WRAPS, RED_GLOVES],
+  backpack: backpackOf(WRAPS, RED_GLOVES),
 };
 
 const WEARING_WRAPS: CharacterSheet = {
   ...PLAYER,
   bonuses: { ...PLAYER.bonuses, strength: 2 },
   equipment: { ...PLAYER.equipment, gloves: WRAPS },
-  backpack: [RED_GLOVES],
+  backpack: backpackOf(RED_GLOVES),
 };
 
 function renderSheet(character: CharacterSheet) {
@@ -110,7 +113,7 @@ describe("character equipment", () => {
     await userEvent.click(await backpackSlot("Bandaże bokserskie"));
     await userEvent.click(screen.getByRole("button", { name: "Załóż" }));
 
-    expect(equipMock).toHaveBeenCalledWith(WRAPS.id);
+    expect(equipMock).toHaveBeenCalledWith(0);
     expect(await screen.findByRole("status")).toHaveTextContent("Założono: Bandaże bokserskie");
     expect(screen.getByRole("status")).toHaveClass("sr-only");
     expect(strength()).toBe("7");
@@ -123,7 +126,7 @@ describe("character equipment", () => {
       ...WEARING_WRAPS,
       bonuses: { ...PLAYER.bonuses, strength: 3 },
       equipment: { ...PLAYER.equipment, gloves: RED_GLOVES },
-      backpack: [WRAPS],
+      backpack: backpackOf(WRAPS),
     };
     equipMock.mockResolvedValue({ kind: "updated", character: swapped });
     renderSheet(WEARING_WRAPS);
@@ -137,14 +140,14 @@ describe("character equipment", () => {
   });
 
   it("takes off a worn item", async () => {
-    unequipMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, backpack: [RED_GLOVES, WRAPS] } });
+    unequipMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, backpack: backpackOf(RED_GLOVES, WRAPS) } });
     renderSheet(WEARING_WRAPS);
 
     const [wornGloves] = await screen.findAllByRole("button", { name: /Rękawice: Bandaże bokserskie/ });
     await userEvent.click(wornGloves);
     await userEvent.click(screen.getByRole("button", { name: "Zdejmij" }));
 
-    expect(unequipMock).toHaveBeenCalledWith("gloves");
+    expect(unequipMock).toHaveBeenCalledWith("gloves", undefined);
     expect(await screen.findByRole("status")).toHaveTextContent("Zdjęto: Bandaże bokserskie");
     expect(strength()).toBe("5");
   });
@@ -210,7 +213,11 @@ describe("character equipment", () => {
   });
 
   it("sells a backpack item from the panel", async () => {
-    sellMock.mockResolvedValue({ kind: "sold", character: { ...PLAYER, wallet: { ...PLAYER.wallet, onions: 111 }, backpack: [RED_GLOVES] }, earned: 11 });
+    sellMock.mockResolvedValue({
+      kind: "sold",
+      character: { ...PLAYER, wallet: { ...PLAYER.wallet, onions: 111 }, backpack: backpackOf(RED_GLOVES) },
+      earned: 11,
+    });
     renderSheet(PLAYER);
 
     await userEvent.click(await backpackSlot("Bandaże bokserskie"));
@@ -222,7 +229,7 @@ describe("character equipment", () => {
   });
 
   it("sells a worn item from its slot", async () => {
-    sellMock.mockResolvedValue({ kind: "sold", character: { ...PLAYER, backpack: [RED_GLOVES] }, earned: 11 });
+    sellMock.mockResolvedValue({ kind: "sold", character: { ...PLAYER, backpack: backpackOf(RED_GLOVES) }, earned: 11 });
     renderSheet(WEARING_WRAPS);
 
     const [wornGloves] = await screen.findAllByRole("button", { name: /Rękawice: Bandaże bokserskie/ });
@@ -267,7 +274,7 @@ describe("character equipment", () => {
 
       await dragItem(await backpackSlot("Bandaże bokserskie"), dropZone("slot:gloves"));
 
-      expect(equipMock).toHaveBeenCalledWith(WRAPS.id);
+      expect(equipMock).toHaveBeenCalledWith(0);
       expect(await screen.findByRole("status")).toHaveTextContent("Założono: Bandaże bokserskie");
     });
 
@@ -283,17 +290,116 @@ describe("character equipment", () => {
       expect(equipMock).not.toHaveBeenCalled();
     });
 
-    it("takes off a worn item dropped on the backpack", async () => {
-      unequipMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, backpack: [RED_GLOVES, WRAPS] } });
+    it("takes off a worn item into the exact backpack place it was dropped on", async () => {
+      unequipMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, backpack: backpackOf(RED_GLOVES, null, null, WRAPS) } });
       renderSheet(WEARING_WRAPS);
 
-      await dragItem(await wornGloves(), dropZone("backpack"));
+      await dragItem(await wornGloves(), dropZone("backpack:3"));
 
-      expect(unequipMock).toHaveBeenCalledWith("gloves");
+      expect(unequipMock).toHaveBeenCalledWith("gloves", 3);
+      expect(await backpackSlot("Plecak, miejsce 4: Bandaże bokserskie")).toBeInTheDocument();
+    });
+
+    it("swaps a worn item with the item of the same slot it was dropped on", async () => {
+      unequipMock.mockResolvedValue({
+        kind: "updated",
+        character: { ...WEARING_WRAPS, equipment: { ...PLAYER.equipment, gloves: RED_GLOVES }, backpack: backpackOf(WRAPS) },
+      });
+      renderSheet(WEARING_WRAPS);
+
+      const gesture = await startDrag(await wornGloves());
+      gesture.hover(dropZone("backpack:0"));
+      expect(dropZone("backpack:0")).toHaveAttribute("data-drop", "valid");
+      gesture.drop(dropZone("backpack:0"));
+
+      await vi.waitFor(() => expect(unequipMock).toHaveBeenCalledWith("gloves", 0));
+      expect(await screen.findByRole("status")).toHaveTextContent("Zdjęto: Bandaże bokserskie");
+    });
+
+    it("refuses to take off a worn item onto an item of another slot", async () => {
+      const shoes: Item = { ...RED_GLOVES, id: "1-3", slot: "shoes", name: "Buty bokserskie" };
+      renderSheet({ ...WEARING_WRAPS, backpack: backpackOf(shoes) });
+
+      const gesture = await startDrag(await wornGloves());
+      gesture.hover(dropZone("backpack:0"));
+      expect(dropZone("backpack:0")).toHaveAttribute("data-drop", "invalid");
+      gesture.drop(dropZone("backpack:0"));
+
+      expect(unequipMock).not.toHaveBeenCalled();
+    });
+
+    it("moves a backpack item to another place and swaps with a taken one", async () => {
+      moveMock.mockResolvedValue({ kind: "updated", character: { ...PLAYER, backpack: backpackOf(null, RED_GLOVES, null, null, null, WRAPS) } });
+      renderSheet(PLAYER);
+
+      const gesture = await startDrag(await backpackSlot("Bandaże bokserskie"));
+      gesture.hover(dropZone("backpack:0"));
+      expect(dropZone("backpack:0")).toHaveAttribute("data-drop", "idle");
+      expect(dropZone("backpack:1")).toHaveAttribute("data-drop", "valid");
+      gesture.drop(dropZone("backpack:5"));
+
+      await vi.waitFor(() => expect(moveMock).toHaveBeenCalledWith(0, 5));
+      expect(await backpackSlot("Plecak, miejsce 6: Bandaże bokserskie")).toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent("Przeniesiono: Bandaże bokserskie");
+
+      await dragItem(await backpackSlot("Plecak, miejsce 6"), dropZone("backpack:1"));
+      expect(moveMock).toHaveBeenLastCalledWith(5, 1);
+    });
+
+    it("wears a dropped item at once without waiting for the server", async () => {
+      equipMock.mockReturnValue(new Promise(() => undefined));
+      renderSheet(PLAYER);
+
+      await dragItem(await backpackSlot("Bandaże bokserskie"), dropZone("slot:gloves"));
+
+      expect(screen.getAllByRole("button", { name: /Rękawice: Bandaże bokserskie/ }).length).toBeGreaterThan(0);
+      expect(screen.getByText("Plecak, miejsce 1: puste")).toBeInTheDocument();
+      expect(strength()).toBe("7");
+    });
+
+    it("puts everything back and explains when the server refuses", async () => {
+      equipMock.mockResolvedValue({ kind: "failure", reason: "refused", message: "W tym miejscu plecaka nic nie ma." });
+      renderSheet(PLAYER);
+
+      await dragItem(await backpackSlot("Bandaże bokserskie"), dropZone("slot:gloves"));
+
+      expect(await screen.findByRole("alert")).toHaveTextContent("W tym miejscu plecaka nic nie ma.");
+      expect(await backpackSlot("Plecak, miejsce 1: Bandaże bokserskie")).toBeInTheDocument();
+      expect(strength()).toBe("5");
+    });
+
+    it("lets the player keep moving items and sends the moves in order", async () => {
+      let answerFirst: (value: Awaited<ReturnType<typeof moveBackpackItem>>) => void = () => undefined;
+      moveMock.mockReturnValueOnce(new Promise((resolve) => (answerFirst = resolve)));
+      moveMock.mockResolvedValueOnce({ kind: "updated", character: { ...PLAYER, backpack: backpackOf(null, null, RED_GLOVES, null, null, WRAPS) } });
+      renderSheet(PLAYER);
+
+      await dragItem(await backpackSlot("Bandaże bokserskie"), dropZone("backpack:5"));
+      await dragItem(await backpackSlot("Czerwone rękawice"), dropZone("backpack:2"));
+
+      expect(await backpackSlot("Plecak, miejsce 3: Czerwone rękawice")).toBeInTheDocument();
+      expect(moveMock).toHaveBeenCalledTimes(1);
+
+      answerFirst({ kind: "updated", character: { ...PLAYER, backpack: backpackOf(null, RED_GLOVES, null, null, null, WRAPS) } });
+
+      await vi.waitFor(() => expect(moveMock).toHaveBeenLastCalledWith(1, 2));
+      expect(moveMock.mock.calls).toEqual([
+        [0, 5],
+        [1, 2],
+      ]);
+      expect(await backpackSlot("Plecak, miejsce 6: Bandaże bokserskie")).toBeInTheDocument();
+    });
+
+    it("does nothing when an item is dropped back on its own place", async () => {
+      renderSheet(PLAYER);
+
+      await dragItem(await backpackSlot("Bandaże bokserskie"), dropZone("backpack:0"));
+
+      expect(moveMock).not.toHaveBeenCalled();
     });
 
     it("shows the sell zone with the price and sells the dropped item", async () => {
-      sellMock.mockResolvedValue({ kind: "sold", character: { ...PLAYER, backpack: [RED_GLOVES] }, earned: WRAPS.sellPrice });
+      sellMock.mockResolvedValue({ kind: "sold", character: { ...PLAYER, backpack: backpackOf(RED_GLOVES) }, earned: WRAPS.sellPrice });
       renderSheet(WEARING_WRAPS);
 
       const gesture = await startDrag(await wornGloves());
@@ -302,7 +408,7 @@ describe("character equipment", () => {
       expect(zone).toHaveTextContent(`Sprzedaj za${WRAPS.sellPrice}`);
       gesture.drop(zone);
 
-      expect(sellMock).toHaveBeenCalledWith({ type: "slot", slot: "gloves" });
+      await vi.waitFor(() => expect(sellMock).toHaveBeenCalledWith({ type: "slot", slot: "gloves" }));
       expect(await screen.findByRole("status")).toHaveTextContent(`Sprzedano: Bandaże bokserskie za ${WRAPS.sellPrice} Cebulionów`);
       expect(document.querySelector('[data-drop-target="sell"]')).toBeNull();
     });

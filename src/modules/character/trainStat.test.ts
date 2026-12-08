@@ -2,6 +2,7 @@ import { characterResponse } from "@/modules/character/__fixtures__/characterRes
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { postJson, type ApiResult } from "@/lib/api/apiClient";
 import { trainStat, type TrainStatResult } from "@/modules/character/trainStat";
+import { backpackOf } from "@/test/backpack";
 
 vi.mock("@/lib/api/apiClient", () => ({ postJson: vi.fn() }));
 
@@ -20,7 +21,7 @@ const CHARACTER = {
   wallet: { onions: 1250, goldTeeth: 10, reach: 0, medals: 2 },
   appearance: { face: 3, hair: 1, beard: 7, skin: 4, tattoo: 0 },
   equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
-  backpack: [],
+  backpack: backpackOf(),
 };
 
 function respond(status: number, body: unknown = null): ApiResult {

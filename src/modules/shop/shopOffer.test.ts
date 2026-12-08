@@ -1,15 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { GOLD_CHAIN, HAND_WRAPS, OFFER, RED_GLOVES } from "@/modules/shop/__fixtures__/shop";
-import { isBackpackFull, parseShopOffer, freeRerollLabel, withoutItem } from "@/modules/shop/shopOffer";
+import { parseShopOffer, freeRerollLabel, withoutItem } from "@/modules/shop/shopOffer";
 
 describe("shop offer", () => {
   it("empties the tile of a sold item", () => {
     expect(withoutItem(OFFER, RED_GLOVES.id).tiles).toEqual([HAND_WRAPS, null, OFFER.tiles[2], GOLD_CHAIN, null, null]);
-  });
-
-  it("knows when the backpack is full", () => {
-    expect(isBackpackFull(Array.from({ length: 6 }, () => HAND_WRAPS))).toBe(true);
-    expect(isBackpackFull([HAND_WRAPS])).toBe(false);
   });
 
   it.each([

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { AUTH_ROUTES } from "@/modules/auth/authRoutes";
 import { CHARACTER_ROUTES } from "@/modules/character/characterRoutes";
 import type { CharacterSheet } from "@/modules/character/characterSheet";
+import { createInventoryQueue, type InventoryQueue } from "@/modules/character/inventoryQueue";
 import { fetchMyCharacter, type MyCharacterResult } from "@/modules/character/myCharacter";
 
 export type CharacterSheetState =
@@ -17,6 +18,7 @@ export type CharacterSheetSession = {
   retry: () => void;
   refresh: () => void;
   updateCharacter: (update: CharacterUpdate) => void;
+  inventoryQueue: InventoryQueue;
 };
 
 export type CharacterUpdate = (character: CharacterSheet) => CharacterSheet;
@@ -34,6 +36,7 @@ export function useCharacterSheet(): CharacterSheetSession {
   const router = useRouter();
   const [state, setState] = useState<CharacterSheetState>(LOADING);
   const [attempt, setAttempt] = useState(0);
+  const [inventoryQueue] = useState(createInventoryQueue);
 
   const apply = useCallback(
     (result: MyCharacterResult, keepOnFailure: boolean) => {
@@ -71,5 +74,5 @@ export function useCharacterSheet(): CharacterSheetSession {
     setState((previous) => (previous.kind === "loaded" ? { kind: "loaded", character: update(previous.character) } : previous));
   }, []);
 
-  return { state, retry, refresh, updateCharacter };
+  return { state, retry, refresh, updateCharacter, inventoryQueue };
 }

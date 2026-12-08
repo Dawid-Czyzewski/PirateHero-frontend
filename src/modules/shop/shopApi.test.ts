@@ -4,6 +4,7 @@ import { getJson, postJson, type ApiResult } from "@/lib/api/apiClient";
 import { HAND_WRAPS, OFFER } from "@/modules/shop/__fixtures__/shop";
 import { fetchShopOffer, purchaseItem, rerollShop, SHOP_ERRORS, type RerollResult, type ShopOfferResult } from "@/modules/shop/shopApi";
 import type { CharacterActionResult } from "@/modules/character/characterAction";
+import { backpackOf } from "@/test/backpack";
 
 vi.mock("@/lib/api/apiClient", () => ({ getJson: vi.fn(), postJson: vi.fn() }));
 
@@ -23,7 +24,7 @@ const CHARACTER = {
   wallet: { onions: 70, goldTeeth: 10, reach: 0, medals: 0 },
   appearance: { face: 0, hair: 0, beard: 0, skin: 0, tattoo: 0 },
   equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
-  backpack: [HAND_WRAPS],
+  backpack: backpackOf(HAND_WRAPS),
 };
 
 function respond(status: number, body: unknown = null): ApiResult {
@@ -64,7 +65,7 @@ describe("purchaseItem", () => {
     postJsonMock.mockResolvedValue(respond(200, characterResponse(CHARACTER)));
 
     expect(await purchaseItem("1-1")).toEqual({ kind: "updated", character: CHARACTER });
-    expect(postJsonMock).toHaveBeenCalledWith("/api/me/shop/purchases", { itemId: "1-1", target: "backpack" });
+    expect(postJsonMock).toHaveBeenCalledWith("/api/me/shop/purchases", { itemId: "1-1", target: { type: "backpack" } });
   });
 
   it.each<[string, ApiResult, CharacterActionResult]>([

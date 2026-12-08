@@ -2,7 +2,7 @@
 
 import { createContext, useContext, type DragEvent, type PointerEvent } from "react";
 import { DROP_TARGET_ATTRIBUTE, type DropState, type ItemDragSession } from "@/modules/character/hooks/useItemDrag";
-import { targetKey, type DragSource, type DropTarget } from "@/modules/character/itemDrag";
+import { sameDragSource, targetKey, type DragSource, type DropTarget } from "@/modules/character/itemDrag";
 
 export const ItemDragContext = createContext<ItemDragSession | null>(null);
 
@@ -24,7 +24,7 @@ export function useDragSource(source: DragSource | null): DragSourceProps {
   return {
     onPointerDown: (event) => session.pointerDown(source, event),
     onDragStart: (event) => event.preventDefault(),
-    "data-dragging": session.drag?.source.item.id === source.item.id ? true : undefined,
+    "data-dragging": session.drag && sameDragSource(session.drag.source, source) ? true : undefined,
   };
 }
 

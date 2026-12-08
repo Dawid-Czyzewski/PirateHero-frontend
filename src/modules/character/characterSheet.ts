@@ -1,5 +1,6 @@
 import type { Appearance } from "@/modules/character/appearance";
-import type { EquippedItems, Item } from "@/modules/character/item";
+import type { Backpack } from "@/modules/character/backpack";
+import type { EquippedItems } from "@/modules/character/item";
 import type { RegenPool } from "@/modules/character/regenPool";
 
 export type StatKey = "strength" | "endurance" | "technique" | "charisma";
@@ -25,7 +26,7 @@ export type CharacterSheet = {
   wallet: Wallet;
   appearance: Appearance;
   equipment: EquippedItems;
-  backpack: Item[];
+  backpack: Backpack;
 };
 
 export const STATS: readonly { key: StatKey; label: string }[] = [

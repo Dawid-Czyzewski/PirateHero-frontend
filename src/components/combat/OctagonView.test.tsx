@@ -8,6 +8,7 @@ import { fetchMyCharacter } from "@/modules/character/myCharacter";
 import { DUEL_WITH_KOSA, KOSA, MLODY_WILK, REKIN } from "@/modules/combat/__fixtures__/combat";
 import { startDuel } from "@/modules/combat/duel";
 import { fetchOpponents } from "@/modules/combat/opponents";
+import { backpackOf } from "@/test/backpack";
 
 const replace = vi.fn();
 const router = { replace };
@@ -37,7 +38,7 @@ const PLAYER: CharacterSheet = {
   wallet: { onions: 100, goldTeeth: 10, reach: 0, medals: 0 },
   appearance: { face: 0, hair: 0, beard: 0, skin: 0, tattoo: 0 },
   equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
-  backpack: [],
+  backpack: backpackOf(),
 };
 
 const FIGHT = "Walcz (-1 pkt walki)";

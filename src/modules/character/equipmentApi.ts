@@ -11,6 +11,7 @@ import {
   type Unauthenticated,
 } from "@/modules/character/characterAction";
 import type { CharacterSheet } from "@/modules/character/characterSheet";
+import type { ItemSource } from "@/modules/character/backpack";
 import type { EquipmentSlot } from "@/modules/character/equipment";
 import { parseCharacterSheet } from "@/modules/character/parseCharacterSheet";
 
@@ -20,7 +21,7 @@ export const UNEQUIP_PATH = "/api/me/equipment/unequip";
 
 export const SALES_PATH = "/api/me/inventory/sales";
 
-export type ItemSource = { type: "backpack"; index: number } | { type: "slot"; slot: EquipmentSlot };
+export const BACKPACK_MOVES_PATH = "/api/me/backpack/moves";
 
 export type SaleResult = { kind: "sold"; character: CharacterSheet; earned: number } | Unauthenticated | ActionFailed;
 
@@ -32,12 +33,16 @@ export const EQUIPMENT_ERRORS: ActionMessages = {
   unexpected: "Serwer ma chwilowy problem. Spróbuj ponownie za moment.",
 };
 
-export async function equipItem(itemId: string): Promise<CharacterActionResult> {
-  return characterActionResult(await postJson(EQUIP_PATH, { itemId }), EQUIPMENT_ERRORS);
+export async function equipItem(backpackIndex: number): Promise<CharacterActionResult> {
+  return characterActionResult(await postJson(EQUIP_PATH, { backpackIndex }), EQUIPMENT_ERRORS);
 }
 
-export async function unequipItem(slot: EquipmentSlot): Promise<CharacterActionResult> {
-  return characterActionResult(await postJson(UNEQUIP_PATH, { slot }), EQUIPMENT_ERRORS);
+export async function unequipItem(slot: EquipmentSlot, backpackIndex?: number): Promise<CharacterActionResult> {
+  return characterActionResult(await postJson(UNEQUIP_PATH, backpackIndex === undefined ? { slot } : { slot, backpackIndex }), EQUIPMENT_ERRORS);
+}
+
+export async function moveBackpackItem(from: number, to: number): Promise<CharacterActionResult> {
+  return characterActionResult(await postJson(BACKPACK_MOVES_PATH, { from, to }), EQUIPMENT_ERRORS);
 }
 
 export async function sellItem(source: ItemSource): Promise<SaleResult> {

@@ -1,29 +1,28 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import type { ItemSource } from "@/modules/character/backpack";
 import type { CharacterSheet } from "@/modules/character/characterSheet";
 import type { Item } from "@/modules/character/item";
 
-export type OwnedSelection = { item: Item; worn: boolean };
+export type OwnedSelection = { item: Item; source: ItemSource };
 
 export type OwnedSelectionSession = {
   selected: OwnedSelection | null;
-  select: (item: Item) => void;
+  select: (source: ItemSource) => void;
   clear: () => void;
 };
 
-export function findOwned(character: CharacterSheet, itemId: string | null): OwnedSelection | null {
-  if (!itemId) return null;
-  const worn = Object.values(character.equipment).find((item) => item?.id === itemId);
-  if (worn) return { item: worn, worn: true };
-  const packed = character.backpack.find((item) => item.id === itemId);
-  return packed ? { item: packed, worn: false } : null;
+export function findOwned(character: CharacterSheet, source: ItemSource | null): OwnedSelection | null {
+  if (!source) return null;
+  const item = source.type === "slot" ? character.equipment[source.slot] : (character.backpack[source.index] ?? null);
+  return item ? { item, source } : null;
 }
 
 export function useOwnedSelection(character: CharacterSheet): OwnedSelectionSession {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const select = useCallback((item: Item) => setSelectedId(item.id), []);
-  const clear = useCallback(() => setSelectedId(null), []);
+  const [source, setSource] = useState<ItemSource | null>(null);
+  const select = useCallback((picked: ItemSource) => setSource(picked), []);
+  const clear = useCallback(() => setSource(null), []);
 
-  return { selected: findOwned(character, selectedId), select, clear };
+  return { selected: findOwned(character, source), select, clear };
 }

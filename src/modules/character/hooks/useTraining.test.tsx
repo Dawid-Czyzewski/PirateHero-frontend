@@ -6,6 +6,7 @@ import { CharacterSheetProvider, useCharacterSheetSession } from "@/modules/char
 import { useTraining } from "@/modules/character/hooks/useTraining";
 import { fetchMyCharacter } from "@/modules/character/myCharacter";
 import { trainStat, type TrainStatResult } from "@/modules/character/trainStat";
+import { backpackOf } from "@/test/backpack";
 
 const replace = vi.fn();
 const router = { replace };
@@ -30,7 +31,7 @@ const CHARACTER: CharacterSheet = {
   wallet: { onions: 0, goldTeeth: 0, reach: 0, medals: 0 },
   appearance: { face: 0, hair: 0, beard: 0, skin: 0, tattoo: 0 },
   equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
-  backpack: [],
+  backpack: backpackOf(),
 };
 
 const SERVER_AFTER_ENDURANCE: CharacterSheet = {

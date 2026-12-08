@@ -24,7 +24,3 @@ export const BACKPACK_CAPACITY = 6;
 export function slotsOnSide(side: EquipmentSide): readonly EquipmentSlotDefinition[] {
   return EQUIPMENT_SLOTS.filter((definition) => definition.side === side);
 }
-
-export function backpackPlaces(): readonly number[] {
-  return Array.from({ length: BACKPACK_CAPACITY }, (_, index) => index + 1);
-}

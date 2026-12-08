@@ -1,15 +1,10 @@
 import { isCount, isObject } from "@/lib/api/json";
-import { BACKPACK_CAPACITY } from "@/modules/character/equipment";
 import { parseItem, type Item } from "@/modules/character/item";
 
 export type ShopOffer = { tiles: (Item | null)[]; freeRerollInSeconds: number; rerollCost: number };
 
 export function withoutItem(offer: ShopOffer, itemId: string): ShopOffer {
   return { ...offer, tiles: offer.tiles.map((item) => (item?.id === itemId ? null : item)) };
-}
-
-export function isBackpackFull(backpack: readonly Item[]): boolean {
-  return backpack.length >= BACKPACK_CAPACITY;
 }
 
 export function formatClock(totalSeconds: number): string {

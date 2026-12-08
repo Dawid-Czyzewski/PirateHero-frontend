@@ -6,6 +6,7 @@ import {
   TRAINING_ACTION_LABEL,
   trainingWaitHint,
 } from "@/modules/character/training";
+import { backpackOf } from "@/test/backpack";
 
 const stamina = (current: number, nextPointInSeconds: number | null) => ({ current, max: 100, nextPointInSeconds });
 
@@ -39,7 +40,7 @@ describe("optimistic training", () => {
     wallet: { onions: 0, goldTeeth: 0, reach: 0, medals: 0 },
     appearance: { face: 0, hair: 0, beard: 0, skin: 0, tattoo: 0 },
     equipment: { gloves: null, shorts: null, shoes: null, accessory: null },
-    backpack: [],
+    backpack: backpackOf(),
   };
 
   it("raises the stat, spends stamina and starts regeneration from full", () => {

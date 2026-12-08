@@ -2,7 +2,8 @@ import { characterResponse } from "@/modules/character/__fixtures__/characterRes
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { postJson, type ApiResult } from "@/lib/api/apiClient";
 import type { CharacterActionResult } from "@/modules/character/characterAction";
-import { EQUIPMENT_ERRORS, equipItem, unequipItem } from "@/modules/character/equipmentApi";
+import { EQUIPMENT_ERRORS, equipItem, moveBackpackItem, unequipItem } from "@/modules/character/equipmentApi";
+import { backpackOf } from "@/test/backpack";
 
 vi.mock("@/lib/api/apiClient", () => ({ postJson: vi.fn() }));
 
@@ -23,7 +24,7 @@ const CHARACTER = {
   wallet: { onions: 85, goldTeeth: 10, reach: 0, medals: 0 },
   appearance: { face: 0, hair: 0, beard: 0, skin: 0, tattoo: 0 },
   equipment: { gloves: WRAPS, shorts: null, shoes: null, accessory: null },
-  backpack: [],
+  backpack: backpackOf(),
 };
 
 function respond(status: number, body: unknown = null): ApiResult {
@@ -35,15 +36,29 @@ describe("equipment service", () => {
     postJsonMock.mockReset();
   });
 
-  it("equips an item from the backpack", async () => {
+  it("equips the item from a backpack place", async () => {
     postJsonMock.mockResolvedValue(respond(200, characterResponse(CHARACTER)));
 
-    expect(await equipItem("1-1")).toEqual({ kind: "updated", character: CHARACTER });
-    expect(postJsonMock).toHaveBeenCalledWith("/api/me/equipment/equip", { itemId: "1-1" });
+    expect(await equipItem(3)).toEqual({ kind: "updated", character: CHARACTER });
+    expect(postJsonMock).toHaveBeenCalledWith("/api/me/equipment/equip", { backpackIndex: 3 });
+  });
+
+  it("takes off an item into the chosen backpack place", async () => {
+    postJsonMock.mockResolvedValue(respond(200, characterResponse({ ...CHARACTER, equipment: { ...CHARACTER.equipment, gloves: null }, backpack: backpackOf(null, null, WRAPS) })));
+
+    expect((await unequipItem("gloves", 2)).kind).toBe("updated");
+    expect(postJsonMock).toHaveBeenCalledWith("/api/me/equipment/unequip", { slot: "gloves", backpackIndex: 2 });
+  });
+
+  it("moves an item between backpack places", async () => {
+    postJsonMock.mockResolvedValue(respond(200, characterResponse(CHARACTER)));
+
+    expect((await moveBackpackItem(0, 5)).kind).toBe("updated");
+    expect(postJsonMock).toHaveBeenCalledWith("/api/me/backpack/moves", { from: 0, to: 5 });
   });
 
   it("takes off the item of a slot", async () => {
-    postJsonMock.mockResolvedValue(respond(200, characterResponse({ ...CHARACTER, equipment: { ...CHARACTER.equipment, gloves: null }, backpack: [WRAPS] })));
+    postJsonMock.mockResolvedValue(respond(200, characterResponse({ ...CHARACTER, equipment: { ...CHARACTER.equipment, gloves: null }, backpack: backpackOf(WRAPS) })));
 
     expect((await unequipItem("gloves")).kind).toBe("updated");
     expect(postJsonMock).toHaveBeenCalledWith("/api/me/equipment/unequip", { slot: "gloves" });
