@@ -4,7 +4,7 @@ import { useState, type KeyboardEvent } from "react";
 import { LogoutButton } from "@/components/game/nav/LogoutButton";
 import { MenuList } from "@/components/game/nav/MenuList";
 import { ENTRY, FOCUS_RING, IDLE, LABEL } from "@/components/game/nav/navStyles";
-import { PRIMARY_MENU, SECONDARY_MENU } from "@/modules/game/gameMenu";
+import { PRIMARY_MENU, SECONDARY_MENU, type GameMenuBadges } from "@/modules/game/gameMenu";
 
 const MORE_PANEL_ID = "game-menu-more";
 
@@ -18,7 +18,7 @@ function MoreIcon() {
   );
 }
 
-export function BottomBar({ pathname }: { pathname: string }) {
+export function BottomBar({ pathname, badges }: { pathname: string; badges: GameMenuBadges }) {
   const [moreOpen, setMoreOpen] = useState(false);
 
   const closeOnEscape = (event: KeyboardEvent<HTMLElement>) => {
@@ -36,14 +36,14 @@ export function BottomBar({ pathname }: { pathname: string }) {
           id={MORE_PANEL_ID}
           className="absolute right-2 bottom-full mb-2 grid w-48 gap-1 rounded-lg border-2 border-gold/40 bg-coal p-2 shadow-[0_8px_24px_rgb(0_0_0/0.8)]"
         >
-          <MenuList items={SECONDARY_MENU} pathname={pathname} layout="bar" className="grid grid-cols-2 gap-1" />
+          <MenuList items={SECONDARY_MENU} pathname={pathname} layout="bar" className="grid grid-cols-2 gap-1" badges={badges} />
           <div className="border-t border-white/10 pt-1">
             <LogoutButton layout="bar" />
           </div>
         </div>
       ) : null}
       <div className="mx-auto grid max-w-[40rem] grid-cols-5 gap-0.5 py-1">
-        <MenuList items={PRIMARY_MENU} pathname={pathname} layout="bar" className="col-span-4 grid grid-cols-4 gap-0.5" />
+        <MenuList items={PRIMARY_MENU} pathname={pathname} layout="bar" className="col-span-4 grid grid-cols-4 gap-0.5" badges={badges} />
         <button
           type="button"
           className={`${ENTRY.bar} ${IDLE} ${FOCUS_RING} cursor-pointer border-0 bg-transparent`}

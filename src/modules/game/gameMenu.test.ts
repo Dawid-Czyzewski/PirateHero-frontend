@@ -3,14 +3,15 @@ import { GAME_MENU, isCurrentPage, PRIMARY_MENU, SECONDARY_MENU } from "@/module
 
 const character = GAME_MENU.find((item) => item.id === "character")!;
 const training = GAME_MENU.find((item) => item.id === "training")!;
-const jobs = GAME_MENU.find((item) => item.id === "jobs")!;
+const quests = GAME_MENU.find((item) => item.id === "quests")!;
+const ranking = GAME_MENU.find((item) => item.id === "ranking")!;
 
 describe("game menu", () => {
-  it("lists the screens in Hero Zero order with the profile, training, octagon and shop available", () => {
+  it("lists the screens in Hero Zero order with the profile, training, quests, octagon and shop available", () => {
     expect(GAME_MENU.map((item) => [item.label, item.available])).toEqual([
       ["Postać", true],
       ["Trening", true],
-      ["Zlecenia", false],
+      ["Zlecenia", true],
       ["Oktagon", true],
       ["Ranking", false],
       ["Sklep", true],
@@ -18,7 +19,7 @@ describe("game menu", () => {
   });
 
   it("splits items into the mobile bar and the more panel", () => {
-    expect(PRIMARY_MENU.map((item) => item.id)).toEqual(["character", "training", "jobs", "octagon"]);
+    expect(PRIMARY_MENU.map((item) => item.id)).toEqual(["character", "training", "quests", "octagon"]);
     expect(SECONDARY_MENU.map((item) => item.id)).toEqual(["ranking", "shop"]);
   });
 
@@ -27,9 +28,10 @@ describe("game menu", () => {
     expect(isCurrentPage(character, "/postac/ekwipunek")).toBe(true);
     expect(isCurrentPage(character, "/postacie")).toBe(false);
     expect(isCurrentPage(training, "/trening")).toBe(true);
+    expect(isCurrentPage(quests, "/zlecenia")).toBe(true);
   });
 
   it("never marks a screen that is not available yet", () => {
-    expect(isCurrentPage(jobs, "/postac")).toBe(false);
+    expect(isCurrentPage(ranking, "/ranking")).toBe(false);
   });
 });

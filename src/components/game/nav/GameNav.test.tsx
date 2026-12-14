@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { BottomBar } from "@/components/game/nav/BottomBar";
 import { SideMenu } from "@/components/game/nav/SideMenu";
 import { logout } from "@/modules/auth/authService";
+import { QUEST_READY_BADGE } from "@/modules/game/gameMenu";
 
 const replace = vi.fn();
 const router = { replace };
@@ -24,7 +25,7 @@ describe("SideMenu", () => {
   });
 
   it("highlights the current screen", () => {
-    render(<SideMenu pathname="/postac" />);
+    render(<SideMenu pathname="/postac" badges={{}} />);
 
     const current = nav().getByRole("link", { name: "Postać" });
     expect(current).toHaveAttribute("href", "/postac");
@@ -32,26 +33,33 @@ describe("SideMenu", () => {
   });
 
   it("does not highlight anything on other screens", () => {
-    render(<SideMenu pathname="/create-character" />);
+    render(<SideMenu pathname="/create-character" badges={{}} />);
 
     expect(nav().getByRole("link", { name: "Postać" })).not.toHaveAttribute("aria-current");
   });
 
   it("shows screens that do not exist yet as inactive with a coming soon label", () => {
-    render(<SideMenu pathname="/postac" />);
+    render(<SideMenu pathname="/postac" badges={{}} />);
 
-    expect(nav().getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/postac", "/trening", "/oktagon", "/sklep"]);
-    for (const label of ["Zlecenia", "Ranking"]) {
+    expect(nav().getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/postac", "/trening", "/zlecenia", "/oktagon", "/sklep"]);
+    for (const label of ["Ranking"]) {
       const entry = nav().getByText(label).parentElement;
       expect(entry).toHaveTextContent(`${label}Wkrótce`);
       expect(entry?.closest("a")).toBeNull();
     }
   });
 
+  it("marks the quests entry when a finished quest waits to be claimed", () => {
+    render(<SideMenu pathname="/postac" badges={{ quests: QUEST_READY_BADGE }} />);
+
+    expect(nav().getByRole("link", { name: /Zlecenia/ })).toHaveTextContent(`Zlecenia${QUEST_READY_BADGE}`);
+    expect(nav().getByRole("link", { name: "Postać" })).toHaveTextContent("Postać");
+  });
+
   it("logs out and goes to the login page", async () => {
     logoutMock.mockResolvedValue(true);
     const user = userEvent.setup();
-    render(<SideMenu pathname="/postac" />);
+    render(<SideMenu pathname="/postac" badges={{}} />);
 
     await user.click(nav().getByRole("button", { name: "Wyloguj" }));
 
@@ -62,7 +70,7 @@ describe("SideMenu", () => {
   it("stays on the screen and explains a failed logout", async () => {
     logoutMock.mockResolvedValue(false);
     const user = userEvent.setup();
-    render(<SideMenu pathname="/postac" />);
+    render(<SideMenu pathname="/postac" badges={{}} />);
 
     await user.click(nav().getByRole("button", { name: "Wyloguj" }));
 
@@ -75,7 +83,7 @@ describe("SideMenu", () => {
 describe("BottomBar", () => {
   it("shows the main screens and hides the rest behind the more button", async () => {
     const user = userEvent.setup();
-    render(<BottomBar pathname="/postac" />);
+    render(<BottomBar pathname="/postac" badges={{}} />);
 
     expect(nav().getByRole("link", { name: "Postać" })).toHaveAttribute("aria-current", "page");
     expect(nav().queryByText("Ranking")).toBeNull();
@@ -91,7 +99,7 @@ describe("BottomBar", () => {
 
   it("closes the more panel with Escape", async () => {
     const user = userEvent.setup();
-    render(<BottomBar pathname="/postac" />);
+    render(<BottomBar pathname="/postac" badges={{}} />);
 
     await user.click(nav().getByRole("button", { name: "Więcej" }));
     await user.keyboard("{Escape}");

@@ -9,7 +9,7 @@ const SOURCE = process.env.FL_ASSETS_SRC ? path.resolve(process.env.FL_ASSETS_SR
 const OUT_CHARACTER = path.join(ROOT, "public", "character");
 const OUT_ICONS = path.join(ROOT, "public", "icons");
 const OUT_ITEM_ICONS = path.join(OUT_ICONS, "items");
-const OUT_JOB_ICONS = path.join(OUT_ICONS, "jobs");
+const OUT_QUEST_ICONS = path.join(OUT_ICONS, "quests");
 
 const FRAME = { width: 1024, height: 1536 };
 const ICON = { width: 512, height: 512 };
@@ -52,12 +52,12 @@ const ITEM_ICONS = ITEM_SLOTS.flatMap((slot) =>
   ITEM_TIERS.map((tier) => ({ source: `11-przedmiot-${slot}-${tier}`, out: `items/item-${slot}-${tier}.png`, trim: true })),
 );
 
-const JOB_ICONS = [
-  { source: "13-zlecenie-kontrakt", out: "jobs/job-contract.png", trim: true },
-  { source: "13-zlecenie-promocja", out: "jobs/job-promo.png", trim: true },
-  { source: "13-zlecenie-ochrona", out: "jobs/job-security.png", trim: true },
-  { source: "13-zlecenie-sparing", out: "jobs/job-sparring.png", trim: true },
-  { source: "13-zlecenie-nagranie", out: "jobs/job-filming.png", trim: true },
+const QUEST_ICONS = [
+  { source: "13-zlecenie-kontrakt", out: "menu-quests.png", trim: true },
+  { source: "13-zlecenie-promocja", out: "quests/quest-promotion.png", trim: true },
+  { source: "13-zlecenie-ochrona", out: "quests/quest-security.png", trim: true },
+  { source: "13-zlecenie-sparing", out: "quests/quest-training.png", trim: true },
+  { source: "13-zlecenie-nagranie", out: "quests/quest-media.png", trim: true },
 ];
 
 const ICONS = [
@@ -85,7 +85,7 @@ const ICONS = [
   { source: "12-ikona-punkty-walki", out: "ikona-punkty-walki.png", trim: true },
   { source: "12-ikona-poziom", out: "ikona-poziom.png", trim: true },
   ...ITEM_ICONS,
-  ...JOB_ICONS,
+  ...QUEST_ICONS,
 ];
 
 const ICON_SOURCE_EXTENSIONS = [".jpg", ".png", ".webp"];
@@ -439,7 +439,7 @@ async function main() {
   console.log(`Źródło: ${SOURCE}`);
   await mkdir(OUT_CHARACTER, { recursive: true });
   await mkdir(OUT_ITEM_ICONS, { recursive: true });
-  await mkdir(OUT_JOB_ICONS, { recursive: true });
+  await mkdir(OUT_QUEST_ICONS, { recursive: true });
 
   const report = { written: [], missing: [], warnings: [], bboxes: [], alignment: null };
 

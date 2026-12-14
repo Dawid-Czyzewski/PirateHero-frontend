@@ -7,7 +7,17 @@ type GameMenuEntryProps = {
   item: GameMenuItem;
   active: boolean;
   layout: NavLayout;
+  badge: string | null;
 };
+
+function MenuBadge({ text }: { text: string }) {
+  return (
+    <span className="absolute top-0.5 right-0.5 flex items-center gap-1 rounded-full bg-blood px-1.5 font-cond text-[0.65rem] leading-4 font-bold tracking-[.04em] text-white uppercase shadow-[0_0_0_2px_#0b0606,0_0_10px_rgb(225_25_45/0.8)]">
+      <span className="size-1.5 animate-pulse rounded-full bg-white motion-reduce:animate-none" aria-hidden="true" />
+      {text}
+    </span>
+  );
+}
 
 function MenuIcon({ src, layout, dimmed }: { src: string; layout: NavLayout; dimmed: boolean }) {
   return (
@@ -22,7 +32,7 @@ function MenuIcon({ src, layout, dimmed }: { src: string; layout: NavLayout; dim
   );
 }
 
-export function GameMenuEntry({ item, active, layout }: GameMenuEntryProps) {
+export function GameMenuEntry({ item, active, layout, badge }: GameMenuEntryProps) {
   if (!item.available) {
     return (
       <span className={`${ENTRY[layout]} ${SOON}`}>
@@ -43,6 +53,7 @@ export function GameMenuEntry({ item, active, layout }: GameMenuEntryProps) {
     >
       <MenuIcon src={item.icon} layout={layout} dimmed={false} />
       <span className={LABEL[layout]}>{item.label}</span>
+      {badge ? <MenuBadge text={badge} /> : null}
     </Link>
   );
 }
