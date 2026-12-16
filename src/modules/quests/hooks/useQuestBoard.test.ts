@@ -1,27 +1,27 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BOARD, boardWithActive, NEXT_BOARD, SPARRING } from "@/modules/quests/__fixtures__/quests";
+import { BOARD, boardWithActive, boardWithEnergy, ITEM_CLAIM, NEXT_BOARD, SPARRING } from "@/modules/quests/__fixtures__/quests";
 import { useQuestBoard } from "@/modules/quests/hooks/useQuestBoard";
-import { claimQuest, fetchQuestBoard, QUEST_MESSAGES, questFailure, rerollQuests, startQuest } from "@/modules/quests/questApi";
+import { claimQuest, fetchQuestBoard, QUEST_MESSAGES, questFailure, speedUpQuest, startQuest } from "@/modules/quests/questApi";
 
 vi.mock("@/modules/quests/questApi", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/modules/quests/questApi")>()),
   fetchQuestBoard: vi.fn(),
   startQuest: vi.fn(),
   claimQuest: vi.fn(),
-  rerollQuests: vi.fn(),
+  speedUpQuest: vi.fn(),
 }));
 
 const fetchMock = vi.mocked(fetchQuestBoard);
 const startMock = vi.mocked(startQuest);
 const claimMock = vi.mocked(claimQuest);
-const rerollMock = vi.mocked(rerollQuests);
+const speedUpMock = vi.mocked(speedUpQuest);
 
 const onUnauthenticated = vi.fn();
-const onWalletChanged = vi.fn();
+const onCharacterChanged = vi.fn();
 
 async function loadedBoard() {
-  const view = renderHook(() => useQuestBoard({ onUnauthenticated, onWalletChanged }));
+  const view = renderHook(() => useQuestBoard({ onUnauthenticated, onCharacterChanged }));
   await waitFor(() => expect(view.result.current.state.kind).toBe("loaded"));
   return view.result;
 }
@@ -48,7 +48,7 @@ describe("useQuestBoard", () => {
 
   it.each(["missing", "unavailable", "unauthenticated"] as const)("reports a %s board", async (kind) => {
     fetchMock.mockResolvedValue({ kind });
-    const { result } = renderHook(() => useQuestBoard({ onUnauthenticated, onWalletChanged }));
+    const { result } = renderHook(() => useQuestBoard({ onUnauthenticated, onCharacterChanged }));
 
     await waitFor(() => expect(result.current.state).toEqual({ kind }));
   });
@@ -80,18 +80,17 @@ describe("useQuestBoard", () => {
     expect(result.current.pending).toEqual({ kind: "start", offerId: SPARRING.id });
   });
 
-  it("claims the reward, shows the next offers and refreshes the wallet", async () => {
-    const claim = { reward: { experience: 6, onions: 4 }, level: { before: 1, after: 2 }, board: NEXT_BOARD };
-    claimMock.mockResolvedValue({ kind: "claimed", claim });
+  it("claims the reward, shows the next offers and refreshes the character", async () => {
+    claimMock.mockResolvedValue({ kind: "claimed", claim: ITEM_CLAIM });
     const result = await loadedBoard();
 
     await act(async () => {
       await result.current.claim();
     });
 
-    expect(result.current.claimed).toEqual(claim);
+    expect(result.current.claimed).toEqual(ITEM_CLAIM);
     expect(boardOf(result.current.state)).toEqual(NEXT_BOARD);
-    expect(onWalletChanged).toHaveBeenCalledTimes(1);
+    expect(onCharacterChanged).toHaveBeenCalledTimes(1);
 
     act(() => {
       result.current.dismissClaim();
@@ -99,16 +98,17 @@ describe("useQuestBoard", () => {
     expect(result.current.claimed).toBeNull();
   });
 
-  it("rolls new offers and refreshes the wallet", async () => {
-    rerollMock.mockResolvedValue({ kind: "updated", board: NEXT_BOARD });
+  it("speeds up the active quest and refreshes the wallet", async () => {
+    const finished = boardWithActive(SPARRING, 0);
+    speedUpMock.mockResolvedValue({ kind: "updated", board: finished });
     const result = await loadedBoard();
 
     await act(async () => {
-      await result.current.reroll();
+      await result.current.speedUp();
     });
 
-    expect(boardOf(result.current.state)).toEqual(NEXT_BOARD);
-    expect(onWalletChanged).toHaveBeenCalledTimes(1);
+    expect(boardOf(result.current.state)).toEqual(finished);
+    expect(onCharacterChanged).toHaveBeenCalledTimes(1);
   });
 
   it("explains a refused claim and reloads the board", async () => {
@@ -123,17 +123,76 @@ describe("useQuestBoard", () => {
     await waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2));
   });
 
-  it("refreshes the wallet when gold teeth run out", async () => {
-    rerollMock.mockResolvedValue(questFailure("not_enough_gold_teeth"));
+  it("refreshes the character when gold teeth run out", async () => {
+    speedUpMock.mockResolvedValue(questFailure("not_enough_gold_teeth"));
     const result = await loadedBoard();
 
     await act(async () => {
-      await result.current.reroll();
+      await result.current.speedUp();
     });
 
     expect(result.current.notice?.text).toBe(QUEST_MESSAGES.not_enough_gold_teeth);
-    expect(onWalletChanged).toHaveBeenCalledTimes(1);
+    expect(onCharacterChanged).toHaveBeenCalledTimes(1);
     expect(boardOf(result.current.state)).toEqual(BOARD);
+  });
+
+  it("keeps the quest to claim when the backpack is full", async () => {
+    const ready = boardWithActive(SPARRING, 0);
+    fetchMock.mockResolvedValue({ kind: "loaded", board: ready });
+    claimMock.mockResolvedValue(questFailure("backpack_full"));
+    const result = await loadedBoard();
+
+    await act(async () => {
+      await result.current.claim();
+    });
+
+    expect(result.current.notice?.text).toBe(QUEST_MESSAGES.backpack_full);
+    expect(result.current.claimed).toBeNull();
+    expect(boardOf(result.current.state)).toEqual(ready);
+    expect(onCharacterChanged).toHaveBeenCalledTimes(1);
+  });
+
+  it("reloads the energy when the server says there is not enough", async () => {
+    startMock.mockResolvedValue(questFailure("not_enough_quest_energy"));
+    const result = await loadedBoard();
+    fetchMock.mockResolvedValue({ kind: "loaded", board: boardWithEnergy(3, 60) });
+
+    await act(async () => {
+      await result.current.start(SPARRING.id);
+    });
+
+    expect(result.current.notice?.text).toBe(QUEST_MESSAGES.not_enough_quest_energy);
+    await waitFor(() => expect(boardOf(result.current.state)?.energy.current).toBe(3));
+  });
+
+  it("keeps the board when a background refresh fails", async () => {
+    const result = await loadedBoard();
+    fetchMock.mockResolvedValue({ kind: "unavailable" });
+
+    await act(async () => {
+      result.current.reload();
+    });
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(boardOf(result.current.state)).toEqual(BOARD);
+  });
+
+  it("ignores a refresh that is older than the last action", async () => {
+    const result = await loadedBoard();
+    let answer: (value: Awaited<ReturnType<typeof fetchQuestBoard>>) => void = () => undefined;
+    fetchMock.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const active = boardWithActive(SPARRING, 900);
+    startMock.mockResolvedValue({ kind: "updated", board: active });
+
+    act(() => {
+      result.current.reload();
+    });
+    await act(async () => {
+      await result.current.start(SPARRING.id);
+      answer({ kind: "loaded", board: BOARD });
+    });
+
+    expect(boardOf(result.current.state)).toEqual(active);
   });
 
   it("sends an expired session to the login page", async () => {

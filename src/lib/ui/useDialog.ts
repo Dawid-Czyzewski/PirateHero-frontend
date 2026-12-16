@@ -4,6 +4,8 @@ import { useEffect, useEffectEvent, type RefObject } from "react";
 
 const FOCUSABLE = "a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex='-1'])";
 
+const INITIAL_FOCUS = "[data-initial-focus]";
+
 function focusableIn(container: HTMLElement): HTMLElement[] {
   return [...container.querySelectorAll<HTMLElement>(FOCUSABLE)];
 }
@@ -51,7 +53,7 @@ export function useDialog(root: RefObject<HTMLElement | null>, panel: RefObject<
 
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const restoreBackground = silenceBackground(dialogRoot);
-    (focusableIn(container)[0] ?? container).focus();
+    (container.querySelector<HTMLElement>(INITIAL_FOCUS) ?? focusableIn(container)[0] ?? container).focus();
 
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {

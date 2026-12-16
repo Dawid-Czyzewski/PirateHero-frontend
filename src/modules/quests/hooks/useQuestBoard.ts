@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   claimQuest,
   fetchQuestBoard,
-  rerollQuests,
+  speedUpQuest,
   startQuest,
   type QuestBoardUpdate,
   type QuestClaimResult,
@@ -17,11 +17,11 @@ import { snapshotOf, type QuestSnapshot } from "@/modules/quests/questStatus";
 export type QuestBoardState =
   { kind: "loading" } | { kind: "loaded"; snapshot: QuestSnapshot } | { kind: "missing" } | { kind: "unauthenticated" } | { kind: "unavailable" };
 
-export type QuestPending = { kind: "start"; offerId: string } | { kind: "claim" } | { kind: "reroll" };
+export type QuestPending = { kind: "start"; offerId: string } | { kind: "claim" } | { kind: "speedUp" };
 
 export type QuestNotice = { id: number; text: string };
 
-export type QuestBoardHooks = { onUnauthenticated: () => void; onWalletChanged: () => void };
+export type QuestBoardHooks = { onUnauthenticated: () => void; onCharacterChanged: () => void };
 
 export type QuestBoardSession = {
   state: QuestBoardState;
@@ -31,7 +31,7 @@ export type QuestBoardSession = {
   reload: () => void;
   start: (offerId: string) => Promise<void>;
   claim: () => Promise<void>;
-  reroll: () => Promise<void>;
+  speedUp: () => Promise<void>;
   dismissClaim: () => void;
 };
 
@@ -39,21 +39,35 @@ type Settled = QuestBoardUpdate | QuestClaimResult;
 
 const LOADING: QuestBoardState = { kind: "loading" };
 
-const RELOAD_AFTER: ReadonlySet<QuestErrorCode> = new Set(["quest_active", "quest_in_progress", "quest_not_active", "quest_offer_not_found"]);
+const RELOAD_AFTER: ReadonlySet<QuestErrorCode> = new Set([
+  "quest_active",
+  "quest_in_progress",
+  "quest_not_active",
+  "quest_already_finished",
+  "quest_offer_not_found",
+  "not_enough_quest_energy",
+]);
 
-export function useQuestBoard({ onUnauthenticated, onWalletChanged }: QuestBoardHooks): QuestBoardSession {
+const REFRESH_CHARACTER_AFTER: ReadonlySet<QuestErrorCode> = new Set(["not_enough_gold_teeth", "backpack_full"]);
+
+export function useQuestBoard({ onUnauthenticated, onCharacterChanged }: QuestBoardHooks): QuestBoardSession {
   const [state, setState] = useState<QuestBoardState>(LOADING);
   const [attempt, setAttempt] = useState(0);
   const [pending, setPending] = useState<QuestPending | null>(null);
   const [notice, setNotice] = useState<QuestNotice | null>(null);
   const [claimed, setClaimed] = useState<QuestClaim | null>(null);
   const busy = useRef(false);
+  const revision = useRef(0);
 
   useEffect(() => {
     let current = true;
+    const requested = revision.current;
     fetchQuestBoard().then((result) => {
-      if (!current) return;
-      setState(result.kind === "loaded" ? { kind: "loaded", snapshot: snapshotOf(result.board, Date.now()) } : result);
+      if (!current || requested !== revision.current) return;
+      setState((previous) => {
+        if (result.kind === "loaded") return { kind: "loaded", snapshot: snapshotOf(result.board, Date.now()) };
+        return result.kind === "unavailable" && previous.kind === "loaded" ? previous : result;
+      });
     });
     return () => {
       current = false;
@@ -63,6 +77,7 @@ export function useQuestBoard({ onUnauthenticated, onWalletChanged }: QuestBoard
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
 
   const show = useCallback((board: QuestBoard) => {
+    revision.current += 1;
     setState({ kind: "loaded", snapshot: snapshotOf(board, Date.now()) });
   }, []);
 
@@ -70,9 +85,9 @@ export function useQuestBoard({ onUnauthenticated, onWalletChanged }: QuestBoard
     (failure: QuestFailure) => {
       setNotice((previous) => ({ id: (previous?.id ?? 0) + 1, text: failure.message }));
       if (RELOAD_AFTER.has(failure.code)) reload();
-      if (failure.code === "not_enough_gold_teeth") onWalletChanged();
+      if (REFRESH_CHARACTER_AFTER.has(failure.code)) onCharacterChanged();
     },
-    [onWalletChanged, reload],
+    [onCharacterChanged, reload],
   );
 
   const perform = useCallback(
@@ -100,17 +115,17 @@ export function useQuestBoard({ onUnauthenticated, onWalletChanged }: QuestBoard
     [perform, show],
   );
 
-  const reroll = useCallback(
+  const speedUp = useCallback(
     () =>
-      perform({ kind: "reroll" }, async () => {
-        const result = await rerollQuests();
+      perform({ kind: "speedUp" }, async () => {
+        const result = await speedUpQuest();
         if (result.kind === "updated") {
           show(result.board);
-          onWalletChanged();
+          onCharacterChanged();
         }
         return result;
       }),
-    [onWalletChanged, perform, show],
+    [onCharacterChanged, perform, show],
   );
 
   const claim = useCallback(
@@ -120,14 +135,14 @@ export function useQuestBoard({ onUnauthenticated, onWalletChanged }: QuestBoard
         if (result.kind === "claimed") {
           show(result.claim.board);
           setClaimed(result.claim);
-          onWalletChanged();
+          onCharacterChanged();
         }
         return result;
       }),
-    [onWalletChanged, perform, show],
+    [onCharacterChanged, perform, show],
   );
 
   const dismissClaim = useCallback(() => setClaimed(null), []);
 
-  return { state, pending, notice, claimed, reload, start, claim, reroll, dismissClaim };
+  return { state, pending, notice, claimed, reload, start, claim, speedUp, dismissClaim };
 }

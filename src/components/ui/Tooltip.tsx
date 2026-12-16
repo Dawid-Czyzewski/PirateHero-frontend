@@ -12,7 +12,7 @@ type TooltipProps = {
 };
 
 const BOX =
-  "pointer-events-auto fixed z-[80] in-data-item-drag:hidden w-max max-w-[min(20rem,calc(100vw-1rem))] rounded-sm border border-gold/40 bg-[#0b0b0f]/95 px-3 py-2 font-cond text-sm text-white shadow-[0_8px_24px_rgb(0_0_0/0.7)]";
+  "pointer-events-auto fixed z-[95] in-data-item-drag:hidden w-max max-w-[min(20rem,calc(100vw-1rem))] rounded-sm border border-gold/40 bg-[#0b0b0f]/95 px-3 py-2 font-cond text-sm text-white shadow-[0_8px_24px_rgb(0_0_0/0.7)]";
 
 export function Tooltip({ content, children, onOpenChange }: TooltipProps) {
   const hydrated = useHydrated();

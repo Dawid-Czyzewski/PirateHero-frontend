@@ -1,5 +1,7 @@
 import { isCount, isObject, type JsonObject } from "@/lib/api/json";
+import { parseItem, type Item } from "@/modules/character/item";
 import type { LevelChange } from "@/modules/character/levelUp";
+import type { RegenPool } from "@/modules/character/regenPool";
 
 export const QUEST_CATEGORIES = ["promotion", "security", "training", "media"] as const;
 
@@ -9,15 +11,31 @@ export const QUEST_LENGTHS = ["short", "medium", "long"] as const;
 
 export type QuestLength = (typeof QUEST_LENGTHS)[number];
 
-export type QuestReward = { experience: number; onions: number };
+export const QUEST_PROFILES = ["experience", "onions", "item"] as const;
 
-export type QuestOffer = { id: string; category: QuestCategory; length: QuestLength; title: string; durationSeconds: number; reward: QuestReward };
+export type QuestProfile = (typeof QUEST_PROFILES)[number];
 
-export type ActiveQuest = QuestOffer & { startedAt: string; endsAt: string; remainingSeconds: number; claimable: boolean };
+export type QuestReward = { experience: number; onions: number; item: Item | null };
 
-export type QuestBoard = { offers: readonly QuestOffer[]; active: ActiveQuest | null; rerollCost: number; canReroll: boolean };
+export type ClaimedReward = QuestReward & { backpackIndex: number | null };
 
-export type QuestClaim = { reward: QuestReward; level: LevelChange; board: QuestBoard };
+export type QuestOffer = {
+  id: string;
+  profile: QuestProfile;
+  category: QuestCategory;
+  length: QuestLength;
+  title: string;
+  description: string;
+  durationSeconds: number;
+  energyCost: number;
+  reward: QuestReward;
+};
+
+export type ActiveQuest = QuestOffer & { startedAt: string; endsAt: string; remainingSeconds: number; claimable: boolean; speedUpCost: number };
+
+export type QuestBoard = { offers: readonly QuestOffer[]; active: ActiveQuest | null; energy: RegenPool };
+
+export type QuestClaim = { reward: ClaimedReward; level: LevelChange; board: QuestBoard };
 
 export const QUEST_CATEGORY_LABEL: Record<QuestCategory, string> = { promotion: "Promocja", security: "Ochrona", training: "Trening", media: "Media" };
 
@@ -30,52 +48,71 @@ export const QUEST_ICON_SRC: Record<QuestCategory, string> = {
 
 export const QUESTS_MENU_ICON_SRC = "/icons/menu-quests.png";
 
+export const QUEST_ENERGY_ICON_SRC = QUESTS_MENU_ICON_SRC;
+
 export const QUEST_LABELS = {
-  send: "Wyślij",
-  sending: "Wysyłam…",
+  screen: "Misje",
+  board: "Tablica misji",
+  energy: "Energia misji",
+  energyFull: "Energia misji pełna",
+  reward: "Nagroda",
+  start: "Start",
+  starting: "Ruszamy…",
   claim: "Odbierz",
   claiming: "Odbieram…",
-  reroll: "Nowe zlecenia",
-  rerolling: "Losuję…",
-  progress: "Postęp zlecenia",
-  rewardTitle: "Zlecenie wykonane!",
+  speedUp: "Przyspiesz",
+  speedingUp: "Przyspieszam…",
+  progress: "Postęp misji",
+  rewardTitle: "Misja zaliczona!",
   rewardConfirm: "Zgarniam",
-  rerollTitle: "Nowe zlecenia?",
-  rerollCancel: "Anuluj",
-  empty: "Na tablicy nie ma teraz zleceń. Wylosuj nowe albo wróć za chwilę.",
+  speedUpTitle: "Przyspieszyć misję?",
+  cancel: "Anuluj",
+  openBackpack: "Otwórz plecak",
+  empty: "Na tablicy nie ma teraz misji. Wróć za chwilę.",
 } as const;
 
-export function rerollConfirmLabel(cost: number): string {
-  return `Losuj za ${cost}`;
+export function startLabel(title: string): string {
+  return `${QUEST_LABELS.start}: ${title}`;
 }
 
-export function sendLabel(title: string): string {
-  return `${QUEST_LABELS.send}: ${title}`;
+export function speedUpConfirmLabel(cost: number): string {
+  return `${QUEST_LABELS.speedUp} za ${cost}`;
+}
+
+export function backpackPlaceLabel(index: number): string {
+  return `Przedmiot czeka w plecaku, miejsce ${index + 1}.`;
 }
 
 function isOneOf<T extends string>(values: readonly T[], value: unknown): value is T {
   return typeof value === "string" && (values as readonly string[]).includes(value);
 }
 
-function parseReward(value: unknown): QuestReward | null {
-  if (!isObject(value) || !isCount(value.experience) || !isCount(value.onions)) return null;
-  return { experience: value.experience, onions: value.onions };
+function parseItemField(value: unknown): Item | null | undefined {
+  return value === null ? null : (parseItem(value) ?? undefined);
+}
+
+function rewardOf(experience: unknown, onions: unknown, rawItem: unknown): QuestReward | null {
+  const item = parseItemField(rawItem);
+  if (!isCount(experience) || !isCount(onions) || item === undefined) return null;
+  return { experience, onions, item };
 }
 
 function parseOffer(value: unknown): QuestOffer | null {
   if (!isObject(value)) return null;
-  const { id, category, length, title, durationSeconds } = value;
-  const reward = parseReward(value.reward);
-  if (typeof id !== "string" || typeof title !== "string" || !isCount(durationSeconds) || !reward) return null;
-  if (!isOneOf(QUEST_CATEGORIES, category) || !isOneOf(QUEST_LENGTHS, length)) return null;
-  return { id, category, length, title, durationSeconds, reward };
+  const { id, profile, category, length, title, description, durationSeconds, energyCost } = value;
+  const reward = rewardOf(value.xpReward, value.onionsReward, value.itemReward);
+  if (typeof id !== "string" || typeof title !== "string" || typeof description !== "string") return null;
+  if (!isCount(durationSeconds) || !isCount(energyCost) || !reward) return null;
+  if (!isOneOf(QUEST_PROFILES, profile) || !isOneOf(QUEST_CATEGORIES, category) || !isOneOf(QUEST_LENGTHS, length)) return null;
+  return { id, profile, category, length, title, description, durationSeconds, energyCost, reward };
 }
 
 function parseActive(value: JsonObject): ActiveQuest | null {
   const offer = parseOffer(value);
-  const { startedAt, endsAt, remainingSeconds, claimable } = value;
-  if (!offer || typeof startedAt !== "string" || typeof endsAt !== "string" || !isCount(remainingSeconds) || typeof claimable !== "boolean") return null;
-  return { ...offer, startedAt, endsAt, remainingSeconds, claimable };
+  const { startedAt, endsAt, remainingSeconds, claimable, speedUpCost } = value;
+  if (!offer || typeof startedAt !== "string" || typeof endsAt !== "string") return null;
+  if (!isCount(remainingSeconds) || typeof claimable !== "boolean" || !isCount(speedUpCost)) return null;
+  return { ...offer, startedAt, endsAt, remainingSeconds, claimable, speedUpCost };
 }
 
 function parseActiveField(value: unknown): ActiveQuest | null | undefined {
@@ -83,17 +120,34 @@ function parseActiveField(value: unknown): ActiveQuest | null | undefined {
   return isObject(value) ? (parseActive(value) ?? undefined) : undefined;
 }
 
+function parseEnergy(value: unknown): RegenPool | null {
+  if (!isObject(value)) return null;
+  const { current, max, secondsToNextPoint } = value;
+  if (!isCount(current) || !isCount(max) || max === 0 || current > max) return null;
+  if (secondsToNextPoint !== null && !isCount(secondsToNextPoint)) return null;
+  return { current, max, nextPointInSeconds: secondsToNextPoint };
+}
+
 export function parseQuestBoard(value: unknown): QuestBoard | null {
-  if (!isObject(value) || !Array.isArray(value.offers) || !isCount(value.rerollCost) || typeof value.canReroll !== "boolean") return null;
+  if (!isObject(value) || !Array.isArray(value.offers)) return null;
   const offers = value.offers.map(parseOffer);
   const active = parseActiveField(value.active);
-  if (active === undefined || !offers.every((offer): offer is QuestOffer => offer !== null)) return null;
-  return { offers, active, rerollCost: value.rerollCost, canReroll: value.canReroll };
+  const energy = parseEnergy(value.energy);
+  if (active === undefined || !energy || !offers.every((offer): offer is QuestOffer => offer !== null)) return null;
+  return { offers, active, energy };
+}
+
+function parseClaimedReward(value: unknown): ClaimedReward | null {
+  if (!isObject(value)) return null;
+  const reward = rewardOf(value.experience, value.onions, value.item);
+  const { backpackIndex } = value;
+  if (!reward || (backpackIndex !== null && !isCount(backpackIndex))) return null;
+  return { ...reward, backpackIndex };
 }
 
 export function parseQuestClaim(value: unknown): QuestClaim | null {
   if (!isObject(value) || !isObject(value.level)) return null;
-  const reward = parseReward(value.reward);
+  const reward = parseClaimedReward(value.reward);
   const board = parseQuestBoard(value.quests);
   const { before, after } = value.level;
   if (!reward || !board || !isCount(before) || !isCount(after)) return null;

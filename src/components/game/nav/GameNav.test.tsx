@@ -5,6 +5,8 @@ import { BottomBar } from "@/components/game/nav/BottomBar";
 import { SideMenu } from "@/components/game/nav/SideMenu";
 import { logout } from "@/modules/auth/authService";
 import { QUEST_READY_BADGE } from "@/modules/game/gameMenu";
+import { QUEST_LABELS } from "@/modules/quests/quest";
+import { QUEST_ROUTES } from "@/modules/quests/questRoutes";
 
 const replace = vi.fn();
 const router = { replace };
@@ -41,7 +43,7 @@ describe("SideMenu", () => {
   it("shows screens that do not exist yet as inactive with a coming soon label", () => {
     render(<SideMenu pathname="/postac" badges={{}} />);
 
-    expect(nav().getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/postac", "/trening", "/zlecenia", "/oktagon", "/sklep"]);
+    expect(nav().getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual(["/postac", "/trening", QUEST_ROUTES.quests, "/oktagon", "/sklep"]);
     for (const label of ["Ranking"]) {
       const entry = nav().getByText(label).parentElement;
       expect(entry).toHaveTextContent(`${label}Wkrótce`);
@@ -52,7 +54,7 @@ describe("SideMenu", () => {
   it("marks the quests entry when a finished quest waits to be claimed", () => {
     render(<SideMenu pathname="/postac" badges={{ quests: QUEST_READY_BADGE }} />);
 
-    expect(nav().getByRole("link", { name: /Zlecenia/ })).toHaveTextContent(`Zlecenia${QUEST_READY_BADGE}`);
+    expect(nav().getByRole("link", { name: new RegExp(QUEST_LABELS.screen) })).toHaveTextContent(`${QUEST_LABELS.screen}${QUEST_READY_BADGE}`);
     expect(nav().getByRole("link", { name: "Postać" })).toHaveTextContent("Postać");
   });
 

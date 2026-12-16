@@ -11,8 +11,10 @@ type ModalProps = {
   children: ReactNode;
 };
 
-const BACKDROP =
-  "fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-black/75 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-[2px]";
+const BACKDROP = [
+  "fixed inset-0 z-[90] grid place-items-center overflow-y-auto bg-black/75 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] backdrop-blur-[2px]",
+  "[--k:calc(min(100vw,560px)/720)] desk:[--k:clamp(0.8px,calc(100vw/1440),1.1px)]",
+].join(" ");
 
 export function Modal({ labelledBy, onClose, className = "", children }: ModalProps) {
   const backdrop = useRef<HTMLDivElement>(null);

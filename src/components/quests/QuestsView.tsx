@@ -9,5 +9,5 @@ export function QuestsView() {
 
   if (state.kind === "loaded") return <QuestsScreen character={state.character} />;
   if (state.kind === "unavailable") return <ErrorScreen message="Nie udało się wczytać zawodnika." onRetry={retry} />;
-  return <LoadingScreen message="Zaglądamy na tablicę zleceń…" />;
+  return <LoadingScreen message="Zaglądamy na tablicę misji…" />;
 }

@@ -21,6 +21,8 @@ const SPILL_CLEAR = 100;
 const ALPHA_FLOOR = 16;
 const INK_DISTANCE = 200;
 const PREVIEW_BACKGROUND = { r: 11, g: 11, b: 15 };
+const WHITE_INK = [250, 250, 252];
+const RED_INK = [196, 0, 4];
 const FRINGE_SPILL = 24;
 const EDGE_BLUR = 2.2;
 const EDGE_CONTRAST = 2.6;
@@ -43,6 +45,8 @@ const SINGLES = [
   { file: "10-napis-wygrana.png", out: "napis-wygrana", kind: "title", trim: true },
   { file: "10-napis-przegrana.png", out: "napis-przegrana", kind: "title", trim: true },
   { file: "12-naglowek-sklep.png", out: "naglowek-sklep", kind: "title", trim: true, smooth: true },
+  { file: "14-napis-misje.png", out: "naglowek-misje", kind: "title", trim: true },
+  { file: "14-napis-misja-zaliczona.png", out: "napis-misja-zaliczona", kind: "title", trim: true, inks: [WHITE_INK, RED_INK] },
 ];
 
 const ITEM_SLOTS = ["rekawice", "spodenki", "buty", "dodatek"];
@@ -215,17 +219,26 @@ function inkColor(data) {
   return count === 0 ? null : sum.map((value) => Math.round(value / count));
 }
 
-function unmixFlatTitle(rgba) {
+function unmixInk(pixel, ink) {
+  const green = [GREEN.r, GREEN.g, GREEN.b];
+  const axis = ink.map((value, channel) => value - green[channel]);
+  const offset = pixel.map((value, channel) => value - green[channel]);
+  const length = axis.reduce((sum, value) => sum + value * value, 0);
+  const coverage = Math.min(1, Math.max(0, offset.reduce((sum, value, channel) => sum + value * axis[channel], 0) / length));
+  const error = offset.reduce((sum, value, channel) => sum + (value - coverage * axis[channel]) ** 2, 0);
+  return { ink, coverage, error };
+}
+
+function unmixFlatTitle(rgba, inks) {
   const { data } = rgba;
-  const ink = inkColor(data) ?? [0, 0, 0];
-  const axis = [ink[0] - GREEN.r, ink[1] - GREEN.g, ink[2] - GREEN.b];
-  const length = axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2];
+  const palette = inks ?? [inkColor(data) ?? [0, 0, 0]];
   for (let i = 0; i < data.length; i += 4) {
-    const offset = (data[i] - GREEN.r) * axis[0] + (data[i + 1] - GREEN.g) * axis[1] + (data[i + 2] - GREEN.b) * axis[2];
-    const alpha = Math.round(Math.min(1, Math.max(0, offset / length)) * 255);
-    data[i] = ink[0];
-    data[i + 1] = ink[1];
-    data[i + 2] = ink[2];
+    const pixel = [data[i], data[i + 1], data[i + 2]];
+    const best = palette.map((ink) => unmixInk(pixel, ink)).reduce((a, b) => (b.error < a.error ? b : a));
+    const alpha = Math.round(best.coverage * 255);
+    data[i] = best.ink[0];
+    data[i + 1] = best.ink[1];
+    data[i + 2] = best.ink[2];
     data[i + 3] = alpha < ALPHA_FLOOR ? 0 : alpha;
   }
   return rgba;
@@ -353,9 +366,9 @@ async function processPartFolder(folderName, config, report) {
   }
 }
 
-function keyFor(kind, rgba) {
+function keyFor({ kind, inks }, rgba) {
   if (kind === "banner") return cleanBannerRgba(rgba);
-  if (kind === "title") return unmixFlatTitle(rgba);
+  if (kind === "title") return unmixFlatTitle(rgba, inks);
   return chromaKey(rgba);
 }
 
@@ -364,7 +377,7 @@ async function processSingles(report) {
     const src = path.join(SOURCE, item.file);
     try {
       const rgba = await loadRgba(src);
-      const flat = keyFor(item.kind, rgba);
+      const flat = keyFor(item, rgba);
       const keyed = item.smooth ? await smoothEdges(flat) : flat;
       const png = item.trim ? await toTrimmedPng(keyed) : await toFramePng(keyed, item.kind === "scene" ? FRAME : BANNER);
       const base = path.join(OUT_CHARACTER, item.out);

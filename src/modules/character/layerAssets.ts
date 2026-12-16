@@ -34,6 +34,8 @@ export const SHEET_HEADER = { src: "/character/naglowek-postac.webp", width: 146
 export const TRAINING_HEADER = { src: "/character/naglowek-trening.webp", width: 904, height: 283 } as const;
 export const OCTAGON_HEADER = { src: "/character/naglowek-oktagon.webp", width: 1147, height: 330 } as const;
 export const SHOP_HEADER = { src: "/character/naglowek-sklep.webp", width: 1033, height: 343 } as const;
+export const QUESTS_HEADER = { src: "/character/naglowek-misje.webp", width: 819, height: 286 } as const;
+export const QUEST_DONE_TITLE = { src: "/character/napis-misja-zaliczona.webp", width: 819, height: 399 } as const;
 export const VICTORY_TITLE = { src: "/character/napis-wygrana.webp", width: 1111, height: 328 } as const;
 export const DEFEAT_TITLE = { src: "/character/napis-przegrana.webp", width: 1419, height: 283 } as const;
 

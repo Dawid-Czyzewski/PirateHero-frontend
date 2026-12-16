@@ -14,7 +14,7 @@ export function QuestBoardProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
   const { refresh } = useCharacterSheetSession();
   const goToLogin = useCallback(() => router.replace(AUTH_ROUTES.login), [router]);
-  const session = useQuestBoard({ onUnauthenticated: goToLogin, onWalletChanged: refresh });
+  const session = useQuestBoard({ onUnauthenticated: goToLogin, onCharacterChanged: refresh });
   return <QuestBoardContext.Provider value={session}>{children}</QuestBoardContext.Provider>;
 }
 

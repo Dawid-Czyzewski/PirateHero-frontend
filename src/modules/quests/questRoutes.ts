@@ -1,1 +1,1 @@
-export const QUEST_ROUTES = { quests: "/zlecenia" } as const;
+export const QUEST_ROUTES = { quests: "/misje" } as const;
